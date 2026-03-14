@@ -2,6 +2,7 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Dashboard from "@/pages/Dashboard";
 import LeagueTrends from "@/pages/LeagueTrends";
+import MyPlayer from "@/pages/MyPlayer";
 
 const queryClient = new QueryClient();
 
@@ -81,7 +82,7 @@ function AppShell() {
       <main className="px-6 py-10">
         {activeTab === "league" && <LeagueTrends />}
         {activeTab === "team" && <Dashboard />}
-        {activeTab === "player" && <PlaceholderPage title="My Player" />}
+        {activeTab === "player" && <MyPlayer />}
       </main>
     </div>
   );
