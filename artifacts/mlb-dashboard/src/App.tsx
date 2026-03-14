@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Dashboard from "@/pages/Dashboard";
+import LeagueTrends from "@/pages/LeagueTrends";
 
 const queryClient = new QueryClient();
 
@@ -41,7 +42,7 @@ function AppShell() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-6 pt-5 pb-0">
+        <div className="max-w-5xl mx-auto px-6 pt-5 pb-0">
           <div className="flex items-center gap-2 mb-4">
             <svg
               className="w-7 h-7 text-primary"
@@ -77,8 +78,8 @@ function AppShell() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-6 py-10">
-        {activeTab === "league" && <PlaceholderPage title="League Trends" />}
+      <main className="px-6 py-10">
+        {activeTab === "league" && <LeagueTrends />}
         {activeTab === "team" && <Dashboard />}
         {activeTab === "player" && <PlaceholderPage title="My Player" />}
       </main>

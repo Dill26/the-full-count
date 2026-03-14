@@ -9,7 +9,7 @@ export default function Dashboard() {
   const selectedTeam = MLB_TEAMS.find((t) => t.id === selectedTeamId);
 
   return (
-    <div>
+    <div className="max-w-3xl mx-auto">
         <div className="mb-8">
           <label className="block text-sm font-medium text-muted-foreground mb-2 uppercase tracking-wider text-xs">
             Select Team
@@ -93,10 +93,10 @@ export default function Dashboard() {
             </div>
             <div className="space-y-3">
               {games.map((game) => (
-                <GameCard key={game.gamePk} game={game} teamId={selectedTeamId} />
+                <GameCard key={game.gamePk} game={game} teamId={selectedTeamId!} />
               ))}
             </div>
-            <RecordSummary games={games} teamId={selectedTeamId} />
+            <RecordSummary games={games} teamId={selectedTeamId!} />
           </div>
         )}
     </div>
