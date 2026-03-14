@@ -1,45 +1,89 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
 import { MLB_TEAMS } from "@/lib/teams";
 
 export default function Dashboard() {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { games, loading, error } = useMLBGames(selectedTeamId);
 
   const selectedTeam = MLB_TEAMS.find((t) => t.id === selectedTeamId);
 
+  const suggestions =
+    query.trim().length === 0
+      ? MLB_TEAMS
+      : MLB_TEAMS.filter((t) =>
+          t.name.toLowerCase().includes(query.toLowerCase())
+        );
+
+  function pickTeam(id: number, name: string) {
+    setSelectedTeamId(id);
+    setQuery(name);
+    setOpen(false);
+  }
+
+  function clearTeam() {
+    setSelectedTeamId(null);
+    setQuery("");
+    setOpen(false);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
   return (
     <div className="max-w-3xl mx-auto">
         <div className="mb-8">
-          <label className="block text-sm font-medium text-muted-foreground mb-2 uppercase tracking-wider text-xs">
+          <label className="block text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">
             Select Team
           </label>
           <div className="relative">
-            <select
-              className="w-full appearance-none bg-card border border-border rounded-lg px-4 py-3 pr-10 text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors cursor-pointer"
-              value={selectedTeamId ?? ""}
-              onChange={(e) =>
-                setSelectedTeamId(e.target.value ? Number(e.target.value) : null)
-              }
-            >
-              <option value="" disabled>
-                Choose a team...
-              </option>
-              {MLB_TEAMS.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground">
-              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                  clipRule="evenodd"
-                />
+            <div className="flex items-center bg-card border border-border rounded-lg px-4 py-3 focus-within:ring-2 focus-within:ring-primary/50 focus-within:border-primary transition-colors">
+              <svg className="w-4 h-4 text-muted-foreground shrink-0 mr-2" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="8.5" cy="8.5" r="5.5" />
+                <path d="M17 17l-3.5-3.5" />
               </svg>
+              <input
+                ref={inputRef}
+                type="text"
+                className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                placeholder="Search for a team..."
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedTeamId(null);
+                  setOpen(true);
+                }}
+                onFocus={() => setOpen(true)}
+                onBlur={() => setTimeout(() => setOpen(false), 150)}
+              />
+              {query && (
+                <button
+                  onClick={clearTeam}
+                  className="shrink-0 ml-2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
+              )}
             </div>
+
+            {open && suggestions.length > 0 && (
+              <div className="absolute z-20 mt-1 w-full rounded-lg border border-border bg-card shadow-lg overflow-hidden max-h-64 overflow-y-auto">
+                {suggestions.map((team) => (
+                  <button
+                    key={team.id}
+                    className={`w-full flex items-center px-4 py-3 text-left text-sm hover:bg-accent transition-colors ${
+                      team.id === selectedTeamId ? "bg-accent font-semibold" : "font-medium"
+                    }`}
+                    onMouseDown={() => pickTeam(team.id, team.name)}
+                  >
+                    {team.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
