@@ -9,8 +9,8 @@ type Tab = "league" | "team" | "player";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "league", label: "League Trends" },
-  { id: "team", label: "My Team" },
-  { id: "player", label: "My Player" },
+  { id: "team", label: "How's My Team Doing" },
+  { id: "player", label: "How's My Player Doing" },
 ];
 
 function PlaceholderPage({ title }: { title: string }) {
