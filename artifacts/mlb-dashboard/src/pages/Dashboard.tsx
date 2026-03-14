@@ -9,29 +9,7 @@ export default function Dashboard() {
   const selectedTeam = MLB_TEAMS.find((t) => t.id === selectedTeamId);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-6 py-5 flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <svg
-              className="w-7 h-7 text-primary"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="M5.5 8.5 Q8 11 12 12 Q16 13 18.5 15.5" />
-              <path d="M18.5 8.5 Q16 11 12 12 Q8 13 5.5 15.5" />
-            </svg>
-            <h1 className="text-lg font-semibold tracking-tight">MLB Dashboard</h1>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto px-6 py-10">
+    <div>
         <div className="mb-8">
           <label className="block text-sm font-medium text-muted-foreground mb-2 uppercase tracking-wider text-xs">
             Select Team
@@ -121,7 +99,6 @@ export default function Dashboard() {
             <RecordSummary games={games} teamId={selectedTeamId} />
           </div>
         )}
-      </main>
     </div>
   );
 }
