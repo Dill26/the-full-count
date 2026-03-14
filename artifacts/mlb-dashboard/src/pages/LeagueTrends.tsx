@@ -24,13 +24,13 @@ export default function LeagueTrends() {
     <div className="max-w-5xl mx-auto grid grid-cols-2 gap-6">
       {/* HOT SIDE */}
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <span className="text-lg">🔥</span>
-          <h2 className="text-base font-bold tracking-tight text-orange-400 uppercase">Who's Hot</h2>
-        </div>
+        <h2 className="text-base font-bold tracking-tight text-orange-400 uppercase">Who's Hot</h2>
 
         <TeamTable teams={data.hottestTeams} hot={true} />
 
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1">
+          League Leaders &amp; Losers
+        </p>
         <div className="grid grid-cols-3 gap-2">
           <StatCard title="HR Leaders" players={data.hrLeaders} valueLabel="HR" hot={true} />
           <StatCard title="AVG Leaders" players={data.avgLeaders} valueLabel="AVG" hot={true} />
@@ -40,13 +40,13 @@ export default function LeagueTrends() {
 
       {/* COLD SIDE */}
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <span className="text-lg">🥶</span>
-          <h2 className="text-base font-bold tracking-tight text-blue-400 uppercase">Who's Cold</h2>
-        </div>
+        <h2 className="text-base font-bold tracking-tight text-blue-400 uppercase">Who's Cold</h2>
 
         <TeamTable teams={data.coldestTeams} hot={false} />
 
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1">
+          League Leaders &amp; Losers
+        </p>
         <div className="grid grid-cols-3 gap-2">
           <StatCard title="HR Laggards" players={data.hrLaggards} valueLabel="HR" hot={false} />
           <StatCard title="AVG Laggards" players={data.avgLaggards} valueLabel="AVG" hot={false} />
