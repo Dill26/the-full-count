@@ -24,12 +24,12 @@ export default function LeagueTrends() {
     <div className="max-w-5xl mx-auto grid grid-cols-2 gap-6">
       {/* HOT SIDE */}
       <div className="flex flex-col gap-4">
-        <h2 className="text-base font-bold tracking-tight text-orange-400 uppercase">Who's Hot</h2>
+        <h2 className="text-base font-bold tracking-tight text-orange-400 uppercase text-center">Who's Hot</h2>
 
         <TeamTable teams={data.hottestTeams} hot={true} />
 
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1">
-          League Leaders &amp; Losers
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1 text-center">
+          League Leaders
         </p>
         <div className="grid grid-cols-3 gap-2">
           <StatCard title="HR Leaders" players={data.hrLeaders} valueLabel="HR" hot={true} />
@@ -40,12 +40,12 @@ export default function LeagueTrends() {
 
       {/* COLD SIDE */}
       <div className="flex flex-col gap-4">
-        <h2 className="text-base font-bold tracking-tight text-blue-400 uppercase">Who's Cold</h2>
+        <h2 className="text-base font-bold tracking-tight text-blue-400 uppercase text-center">Who's Cold</h2>
 
         <TeamTable teams={data.coldestTeams} hot={false} />
 
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1">
-          League Leaders &amp; Losers
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1 text-center">
+          League Losers
         </p>
         <div className="grid grid-cols-3 gap-2">
           <StatCard title="HR Laggards" players={data.hrLaggards} valueLabel="HR" hot={false} />
@@ -66,7 +66,7 @@ function TeamTable({ teams, hot }: { teams: TeamL10[]; hot: boolean }) {
   return (
     <div className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden`}>
       <div className="px-4 py-2.5 border-b border-border/50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-center">{label}</h3>
       </div>
       <div className="divide-y divide-border/30">
         {teams.map((team, i) => (
@@ -103,7 +103,7 @@ function StatCard({
   return (
     <div className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden flex flex-col`}>
       <div className="px-3 py-2 border-b border-border/50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight">{title}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight text-center">{title}</h3>
       </div>
       <div className="divide-y divide-border/30 flex-1">
         {players.map((player, i) => (
