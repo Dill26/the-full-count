@@ -3,15 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Dashboard from "@/pages/Dashboard";
 import LeagueTrends from "@/pages/LeagueTrends";
 import MyPlayer from "@/pages/MyPlayer";
+import RecordWatch from "@/pages/RecordWatch";
 
 const queryClient = new QueryClient();
 
-type Tab = "league" | "team" | "player";
+type Tab = "league" | "team" | "player" | "records";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "league", label: "League Trends" },
   { id: "team", label: "How's My Team Doing" },
   { id: "player", label: "How's My Player Doing" },
+  { id: "records", label: "Record Watch" },
 ];
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -83,6 +85,7 @@ function AppShell() {
         {activeTab === "league" && <LeagueTrends />}
         {activeTab === "team" && <Dashboard />}
         {activeTab === "player" && <MyPlayer />}
+        {activeTab === "records" && <RecordWatch />}
       </main>
     </div>
   );
