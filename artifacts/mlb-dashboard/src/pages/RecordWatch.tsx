@@ -35,7 +35,6 @@ export default function RecordWatch() {
 function CategoryCard({ cat }: { cat: CareerCategory }) {
   return (
     <div className="rounded-xl border border-card-border bg-card overflow-hidden">
-      {/* Card header */}
       <div className="px-4 py-2.5 border-b border-border/60 bg-card/80">
         <p className="text-xs font-bold uppercase tracking-wider text-center">{cat.label}</p>
         <p className="text-center text-[11px] text-muted-foreground mt-0.5">
@@ -46,8 +45,6 @@ function CategoryCard({ cat }: { cat: CareerCategory }) {
           — {cat.recordHolder}
         </p>
       </div>
-
-      {/* Leaders list */}
       <div className="divide-y divide-border/30">
         {cat.leaders.map((leader) => (
           <LeaderRow key={leader.playerId} leader={leader} />
@@ -65,17 +62,18 @@ function LeaderRow({ leader }: { leader: CareerLeader }) {
     : "bg-orange-500";
 
   const pctDisplay = Math.round(leader.pct * 100);
+  const rankLabel = `#${leader.allTimeRank}`;
 
   return (
     <div className="px-4 py-2.5">
       <div className="flex items-center gap-3">
-        {/* Rank */}
+        {/* True all-time rank */}
         <span
-          className={`text-sm font-black w-4 shrink-0 tabular-nums ${
+          className={`text-sm font-black w-8 shrink-0 tabular-nums ${
             leader.isActive ? "text-primary" : "text-muted-foreground/50"
           }`}
         >
-          {leader.rank}
+          {rankLabel}
         </span>
 
         {/* Name + team */}
@@ -98,7 +96,7 @@ function LeaderRow({ leader }: { leader: CareerLeader }) {
         </div>
 
         {/* Value + label */}
-        <div className="text-right shrink-0">
+        <div className="text-right shrink-0 ml-1">
           <p
             className={`text-sm font-black tabular-nums leading-tight ${
               leader.isActive ? "text-primary" : "text-muted-foreground"
@@ -106,7 +104,7 @@ function LeaderRow({ leader }: { leader: CareerLeader }) {
           >
             {leader.careerValue.toLocaleString()}
           </p>
-          <p className="text-[10px] text-muted-foreground leading-tight">
+          <p className="text-[10px] text-muted-foreground leading-tight whitespace-nowrap">
             {leader.isActive
               ? leader.gap > 0
                 ? `${leader.gap.toLocaleString()} away`
