@@ -1,74 +1,67 @@
 import { useState, useEffect } from "react";
 
-export interface CareerChaser {
+export interface CareerLeader {
+  rank: number;
+  playerId: number;
   playerName: string;
-  playerTeam: string;
+  teamName: string;
   isActive: boolean;
   careerValue: number;
   record: number;
-  recordHolder: string;
   gap: number;
   pct: number;
 }
 
 export interface CareerCategory {
+  id: string;
   label: string;
   record: number;
   recordHolder: string;
-  chasers: CareerChaser[];
+  leaders: CareerLeader[];
 }
 
-const PLAYER_IDS: Record<string, number> = {
-  "Albert Pujols": 405395,
-  "Miguel Cabrera": 408234,
-  "Nelson Cruz": 457705,
-  "David Ortiz": 120074,
-  "Ichiro Suzuki": 400085,
-  "Adrian Beltre": 407822,
-  "Carlos Beltran": 136860,
-  "Justin Verlander": 434378,
-  "Max Scherzer": 453286,
-  "Zack Greinke": 425844,
-  "CC Sabathia": 282332,
-};
-
-const CAREER_CONFIGS = [
+const CATEGORIES = [
   {
+    id: "hr",
     label: "Career Home Runs",
     record: 762,
     recordHolder: "Barry Bonds",
-    statKey: "homeRuns",
-    group: "hitting" as const,
-    players: ["Albert Pujols", "Miguel Cabrera", "Nelson Cruz", "David Ortiz"],
+    leaderCategory: "homeRuns",
+    statGroup: "hitting",
   },
   {
+    id: "hits",
     label: "Career Hits",
     record: 4256,
     recordHolder: "Pete Rose",
-    statKey: "hits",
-    group: "hitting" as const,
-    players: ["Miguel Cabrera", "Ichiro Suzuki", "Adrian Beltre", "Albert Pujols"],
+    leaderCategory: "hits",
+    statGroup: "hitting",
   },
   {
+    id: "k",
     label: "Career Strikeouts (Pitcher)",
     record: 5714,
     recordHolder: "Nolan Ryan",
-    statKey: "strikeOuts",
-    group: "pitching" as const,
-    players: ["Justin Verlander", "Max Scherzer", "Zack Greinke", "CC Sabathia"],
+    leaderCategory: "strikeouts",
+    statGroup: "pitching",
   },
   {
+    id: "rbi",
     label: "Career RBI",
     record: 2297,
     recordHolder: "Hank Aaron",
-    statKey: "rbi",
-    group: "hitting" as const,
-    players: ["Albert Pujols", "Miguel Cabrera", "David Ortiz", "Carlos Beltran"],
+    leaderCategory: "rbi",
+    statGroup: "hitting",
   },
-];
+] as const;
+
+function getMostRecentSeason(): number {
+  const now = new Date();
+  return now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear();
+}
 
 export function useRecordWatch() {
-  const [careerCategories, setCareerCategories] = useState<CareerCategory[]>([]);
+  const [categories, setCategories] = useState<CareerCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,76 +70,76 @@ export function useRecordWatch() {
     setError(null);
 
     async function fetchAll() {
-      const uniquePlayers = Array.from(
-        new Set(CAREER_CONFIGS.flatMap((c) => c.players))
+      const season = getMostRecentSeason();
+
+      // Fetch active player IDs for this season (single lightweight call)
+      const rosterRes = await fetch(
+        `https://statsapi.mlb.com/api/v1/sports/1/players?season=${season}&fields=people,id`
+      );
+      const rosterData = await rosterRes.json();
+      const activeIds = new Set<number>(
+        (rosterData.people ?? []).map((p: { id: number }) => p.id)
       );
 
-      // Fetch career stats + player info in parallel for all unique players
-      const playerData = Object.fromEntries(
-        await Promise.all(
-          uniquePlayers.map(async (name) => {
-            const id = PLAYER_IDS[name];
-            if (!id) return [name, { hitting: null, pitching: null, team: "", isActive: false }];
+      // Fetch career leaders for all 4 categories in parallel
+      const categoryResults = await Promise.all(
+        CATEGORIES.map(async (cat) => {
+          const url = `https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=${cat.leaderCategory}&leaderGameTypes=R&statGroup=${cat.statGroup}&statType=career&sportId=1&limit=50`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const rawLeaders = data.leagueLeaders?.[0]?.leaders ?? [];
 
-            const [hRes, pRes, infoRes] = await Promise.all([
-              fetch(`https://statsapi.mlb.com/api/v1/people/${id}/stats?stats=career&group=hitting`),
-              fetch(`https://statsapi.mlb.com/api/v1/people/${id}/stats?stats=career&group=pitching`),
-              fetch(`https://statsapi.mlb.com/api/v1/people/${id}?hydrate=currentTeam`),
-            ]);
-            const [hData, pData, infoData] = await Promise.all([
-              hRes.json(),
-              pRes.json(),
-              infoRes.json(),
-            ]);
+          const SIXTY_PCT = cat.record * 0.6;
 
-            const isActive = infoData.people?.[0]?.active === true;
-            const lastTeam = infoData.people?.[0]?.currentTeam?.name ?? "";
-            const team = isActive ? lastTeam : "Retired";
-
-            return [
-              name,
-              {
-                hitting: hData.stats?.[0]?.splits?.[0]?.stat ?? null,
-                pitching: pData.stats?.[0]?.splits?.[0]?.stat ?? null,
-                team,
+          // Mark active/retired, filter, then sort and cap
+          const enriched = rawLeaders
+            .map((l: { rank: number; value: string; person: { id: number; fullName: string }; team?: { name: string } }) => {
+              const id = l.person?.id;
+              const isActive = activeIds.has(id);
+              const val = Number(l.value);
+              return {
+                playerId: id,
+                playerName: l.person?.fullName ?? "",
+                teamName: l.team?.name ?? "",
                 isActive,
-              },
-            ];
-          })
-        )
+                careerValue: val,
+                record: cat.record,
+                gap: cat.record - val,
+                pct: Math.min(val / cat.record, 1),
+              };
+            })
+            .filter((p: { isActive: boolean; careerValue: number }) =>
+              p.isActive || p.careerValue >= SIXTY_PCT
+            );
+
+          // Sort: active first (by value desc), then retired (by value desc)
+          const active = enriched
+            .filter((p: { isActive: boolean }) => p.isActive)
+            .sort((a: { careerValue: number }, b: { careerValue: number }) => b.careerValue - a.careerValue);
+
+          const retired = enriched
+            .filter((p: { isActive: boolean }) => !p.isActive)
+            .sort((a: { careerValue: number }, b: { careerValue: number }) => b.careerValue - a.careerValue)
+            .slice(0, 2); // max 2 retired
+
+          const combined = [...active, ...retired].slice(0, 5);
+
+          const leaders: CareerLeader[] = combined.map((p, i) => ({
+            rank: i + 1,
+            ...p,
+          }));
+
+          return {
+            id: cat.id,
+            label: cat.label,
+            record: cat.record,
+            recordHolder: cat.recordHolder,
+            leaders,
+          } as CareerCategory;
+        })
       );
 
-      const careerCats: CareerCategory[] = CAREER_CONFIGS.map((cfg) => {
-        const chasers: CareerChaser[] = cfg.players
-          .map((playerName) => {
-            const data = playerData[playerName];
-            if (!data) return null;
-            const statBlock = cfg.group === "pitching" ? data.pitching : data.hitting;
-            const val = Number(statBlock?.[cfg.statKey] ?? 0);
-            if (!val) return null;
-            return {
-              playerName,
-              playerTeam: data.team,
-              isActive: data.isActive,
-              careerValue: val,
-              record: cfg.record,
-              recordHolder: cfg.recordHolder,
-              gap: cfg.record - val,
-              pct: Math.min(val / cfg.record, 1),
-            } as CareerChaser;
-          })
-          .filter(Boolean) as CareerChaser[];
-
-        // Sort: active first, then by closest to record
-        chasers.sort((a, b) => {
-          if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-          return b.pct - a.pct;
-        });
-
-        return { label: cfg.label, record: cfg.record, recordHolder: cfg.recordHolder, chasers };
-      });
-
-      setCareerCategories(careerCats);
+      setCategories(categoryResults);
     }
 
     fetchAll()
@@ -154,5 +147,5 @@ export function useRecordWatch() {
       .finally(() => setLoading(false));
   }, []);
 
-  return { careerCategories, loading, error };
+  return { categories, loading, error };
 }

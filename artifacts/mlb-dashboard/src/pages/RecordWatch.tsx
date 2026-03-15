@@ -1,8 +1,8 @@
 import { useRecordWatch } from "@/hooks/useRecordWatch";
-import type { CareerChaser, CareerCategory } from "@/hooks/useRecordWatch";
+import type { CareerCategory, CareerLeader } from "@/hooks/useRecordWatch";
 
 export default function RecordWatch() {
-  const { careerCategories, loading, error } = useRecordWatch();
+  const { categories, loading, error } = useRecordWatch();
 
   if (loading) {
     return (
@@ -24,92 +24,109 @@ export default function RecordWatch() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {careerCategories.map((cat) => (
-          <CareerCard key={cat.label} cat={cat} />
-        ))}
-      </div>
+    <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {categories.map((cat) => (
+        <CategoryCard key={cat.id} cat={cat} />
+      ))}
     </div>
   );
 }
 
-function CareerCard({ cat }: { cat: CareerCategory }) {
+function CategoryCard({ cat }: { cat: CareerCategory }) {
   return (
-    <div className="rounded-xl border border-card-border bg-card overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="px-5 py-3 border-b border-border/60 bg-card/80">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-center">
-          {cat.label}
-        </p>
-        <p className="text-center text-xs text-muted-foreground/60 mt-0.5">
-          All-time record: <span className="font-semibold text-muted-foreground">{cat.record.toLocaleString()}</span> — {cat.recordHolder}
+    <div className="rounded-xl border border-card-border bg-card overflow-hidden">
+      {/* Card header */}
+      <div className="px-4 py-2.5 border-b border-border/60 bg-card/80">
+        <p className="text-xs font-bold uppercase tracking-wider text-center">{cat.label}</p>
+        <p className="text-center text-[11px] text-muted-foreground mt-0.5">
+          All-time record:{" "}
+          <span className="font-semibold text-foreground/80">
+            {cat.record.toLocaleString()}
+          </span>{" "}
+          — {cat.recordHolder}
         </p>
       </div>
 
-      {/* Chasers */}
-      <div className="divide-y divide-border/40 flex-1">
-        {cat.chasers.map((chaser) => (
-          <ChaserRow key={chaser.playerName} chaser={chaser} />
+      {/* Leaders list */}
+      <div className="divide-y divide-border/30">
+        {cat.leaders.map((leader) => (
+          <LeaderRow key={leader.playerId} leader={leader} />
         ))}
       </div>
     </div>
   );
 }
 
-function ChaserRow({ chaser }: { chaser: CareerChaser }) {
-  const pctDisplay = Math.round(chaser.pct * 100);
-
-  const barColor = !chaser.isActive
-    ? "bg-muted-foreground/30"
-    : chaser.pct >= 0.9
+function LeaderRow({ leader }: { leader: CareerLeader }) {
+  const barColor = !leader.isActive
+    ? "bg-muted-foreground/25"
+    : leader.pct >= 0.9
     ? "bg-green-500"
     : "bg-orange-500";
 
+  const pctDisplay = Math.round(leader.pct * 100);
+
   return (
-    <div className="px-5 py-3.5">
-      {/* Name + value row */}
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-sm font-semibold leading-tight">{chaser.playerName}</span>
-              {!chaser.isActive && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted/60 text-muted-foreground uppercase tracking-wide">
-                  Retired
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">{chaser.playerTeam}</p>
+    <div className="px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        {/* Rank */}
+        <span
+          className={`text-sm font-black w-4 shrink-0 tabular-nums ${
+            leader.isActive ? "text-primary" : "text-muted-foreground/50"
+          }`}
+        >
+          {leader.rank}
+        </span>
+
+        {/* Name + team */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-sm font-semibold leading-tight truncate">
+              {leader.playerName}
+            </span>
+            {!leader.isActive && (
+              <span className="inline-flex items-center px-1 py-px rounded text-[9px] font-bold bg-muted/60 text-muted-foreground uppercase tracking-wide shrink-0">
+                Retired
+              </span>
+            )}
           </div>
+          {leader.teamName && (
+            <p className="text-[11px] text-muted-foreground leading-tight truncate">
+              {leader.teamName}
+            </p>
+          )}
         </div>
-        <div className="text-right shrink-0 ml-3">
-          <p className={`text-lg font-black tabular-nums leading-tight ${chaser.isActive ? "text-primary" : "text-muted-foreground"}`}>
-            {chaser.careerValue.toLocaleString()}
+
+        {/* Value + label */}
+        <div className="text-right shrink-0">
+          <p
+            className={`text-sm font-black tabular-nums leading-tight ${
+              leader.isActive ? "text-primary" : "text-muted-foreground"
+            }`}
+          >
+            {leader.careerValue.toLocaleString()}
+          </p>
+          <p className="text-[10px] text-muted-foreground leading-tight">
+            {leader.isActive
+              ? leader.gap > 0
+                ? `${leader.gap.toLocaleString()} away`
+                : "Record!"
+              : `Final`}
           </p>
         </div>
       </div>
 
       {/* Progress bar */}
-      <div className="h-1.5 w-full rounded-full bg-muted/40 overflow-hidden mb-1.5">
-        <div
-          className={`h-full rounded-full ${barColor}`}
-          style={{ width: `${Math.round(chaser.pct * 100)}%` }}
-        />
-      </div>
-
-      {/* Footer labels */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">{pctDisplay}% of record</span>
-        {chaser.isActive ? (
-          <span className="text-xs font-semibold text-foreground">
-            {chaser.gap > 0 ? `${chaser.gap.toLocaleString()} away` : "Record broken!"}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground italic">
-            Retired — Final: {chaser.careerValue.toLocaleString()}
-          </span>
-        )}
+      <div className="mt-2 flex items-center gap-2">
+        <div className="flex-1 h-1 rounded-full bg-muted/40 overflow-hidden">
+          <div
+            className={`h-full rounded-full ${barColor}`}
+            style={{ width: `${Math.round(leader.pct * 100)}%` }}
+          />
+        </div>
+        <span className="text-[10px] text-muted-foreground/60 tabular-nums w-7 text-right shrink-0">
+          {pctDisplay}%
+        </span>
       </div>
     </div>
   );
