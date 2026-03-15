@@ -99,9 +99,9 @@ export function useRecordWatch() {
               infoRes.json(),
             ]);
 
-            const currentTeam = infoData.people?.[0]?.currentTeam?.name;
-            const isActive = Boolean(currentTeam);
-            const team = currentTeam ?? "Retired";
+            const isActive = infoData.people?.[0]?.active === true;
+            const lastTeam = infoData.people?.[0]?.currentTeam?.name ?? "";
+            const team = isActive ? lastTeam : "Retired";
 
             return [
               name,
