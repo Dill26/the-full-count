@@ -163,7 +163,9 @@ export function useRecordWatch() {
       }
 
       const results = await Promise.all(
-        CATEGORIES.map((cfg) => processCategory(cfg, isActiveChaser, season))
+        CATEGORIES.map((cfg) =>
+          processCategory(cfg, isActiveChaser, playedThisSeasonIds, season)
+        )
       );
 
       setCategories(results);
@@ -172,6 +174,7 @@ export function useRecordWatch() {
     async function processCategory(
       cfg: CategoryConfig,
       isActiveChaser: (id: number) => boolean,
+      playedThisSeasonIds: Set<number>,
       season: number
     ): Promise<CareerCategory> {
       type LeaderEntry = {
