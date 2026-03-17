@@ -16,6 +16,15 @@ const LABEL_STYLE: React.CSSProperties = {
   fontWeight: 700,
 };
 
+const COL_HEADER_STYLE: React.CSSProperties = {
+  color: "var(--t-primary)",
+  fontSize: "14px",
+  fontWeight: 800,
+  letterSpacing: "0.02em",
+  textTransform: "uppercase",
+  marginBottom: "12px",
+};
+
 const COL_HEADERS = [
   { label: "Batting", indices: [0, 1, 2] },
   { label: "Pitching", indices: [3, 4, 5] },
@@ -53,11 +62,11 @@ export default function RecordWatch() {
     <div className="max-w-6xl mx-auto">
       {/* Column headers */}
       <div
-        className="grid mb-1.5"
+        className="grid"
         style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}
       >
         {COL_HEADERS.map((col) => (
-          <p key={col.label} className="text-center" style={LABEL_STYLE}>
+          <p key={col.label} className="text-center" style={COL_HEADER_STYLE}>
             {col.label}
           </p>
         ))}
