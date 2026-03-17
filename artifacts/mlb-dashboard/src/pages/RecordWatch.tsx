@@ -6,8 +6,11 @@ export default function RecordWatch() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto text-center py-24 text-muted-foreground">
-        <div className="inline-block w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
+      <div className="max-w-5xl mx-auto text-center py-24" style={{ color: "var(--gold-muted)" }}>
+        <div
+          className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
+          style={{ borderColor: "var(--gold-border)", borderTopColor: "var(--gold)" }}
+        />
         <p className="text-sm">Loading career records...</p>
       </div>
     );
@@ -34,46 +37,69 @@ export default function RecordWatch() {
 
 function CategoryCard({ cat }: { cat: CareerCategory }) {
   return (
-    <div className="rounded-xl border border-card-border bg-card overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-border/60 bg-card/80">
-        <p className="text-xs font-bold uppercase tracking-wider text-center">{cat.label}</p>
-        <p className="text-center text-[11px] text-muted-foreground mt-0.5">
+    <div
+      className="rounded-lg overflow-hidden"
+      style={{
+        backgroundColor: "hsl(var(--card))",
+        border: "1px solid var(--gold-border)",
+      }}
+    >
+      {/* Card header */}
+      <div
+        className="px-4 py-2.5"
+        style={{ borderBottom: "1px solid var(--gold-divider)" }}
+      >
+        <p
+          className="font-bold uppercase text-center"
+          style={{ color: "var(--gold)", letterSpacing: "0.1em", fontSize: "9px" }}
+        >
+          {cat.label}
+        </p>
+        <p className="text-center mt-0.5" style={{ color: "var(--gold-muted)", fontSize: "11px" }}>
           All-time record:{" "}
-          <span className="font-semibold text-foreground/80">
+          <span className="font-semibold" style={{ color: "hsl(var(--foreground))" }}>
             {cat.record.toLocaleString()}
           </span>{" "}
           — {cat.recordHolder}
         </p>
       </div>
-      <div className="divide-y divide-border/30">
-        {cat.leaders.map((leader) => (
-          <LeaderRow key={leader.playerId} leader={leader} />
+
+      {/* Rows */}
+      <div>
+        {cat.leaders.map((leader, i) => (
+          <LeaderRow
+            key={leader.playerId}
+            leader={leader}
+            isLast={i === cat.leaders.length - 1}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function LeaderRow({ leader }: { leader: CareerLeader }) {
-  const barColor = !leader.isActive
-    ? "bg-muted-foreground/25"
-    : leader.pct >= 0.9
-    ? "bg-green-500"
-    : "bg-orange-500";
-
+function LeaderRow({
+  leader,
+  isLast,
+}: {
+  leader: CareerLeader;
+  isLast: boolean;
+}) {
+  const barColor = leader.isActive ? "var(--gold)" : "var(--gold-bar-retired)";
   const pctDisplay = Math.round(leader.pct * 100);
-  const rankLabel = `#${leader.allTimeRank}`;
 
   return (
-    <div className="px-4 py-2.5">
+    <div
+      className="px-4 py-2.5"
+      style={!isLast ? { borderBottom: "0.5px solid var(--gold-divider)" } : {}}
+    >
       <div className="flex items-center gap-3">
         {/* True all-time rank */}
         <span
-          className={`text-sm font-black w-8 shrink-0 tabular-nums ${
-            leader.isActive ? "text-primary" : "text-muted-foreground/50"
-          }`}
+          className="text-sm font-black w-8 shrink-0 tabular-nums"
+          style={{ color: leader.isActive ? "var(--gold)" : "rgba(200,169,110,0.3)" }}
         >
-          {rankLabel}
+          #{leader.allTimeRank}
         </span>
 
         {/* Name + team */}
@@ -83,13 +109,22 @@ function LeaderRow({ leader }: { leader: CareerLeader }) {
               {leader.playerName}
             </span>
             {!leader.isActive && (
-              <span className="inline-flex items-center px-1 py-px rounded text-[9px] font-bold bg-muted/60 text-muted-foreground uppercase tracking-wide shrink-0">
+              <span
+                className="inline-flex items-center px-1 py-px rounded uppercase tracking-wide shrink-0"
+                style={{
+                  fontSize: "9px",
+                  fontWeight: 700,
+                  backgroundColor: "rgba(200,169,110,0.08)",
+                  color: "rgba(200,169,110,0.4)",
+                  border: "1px solid rgba(200,169,110,0.15)",
+                }}
+              >
                 Retired
               </span>
             )}
           </div>
           {leader.teamName && (
-            <p className="text-[11px] text-muted-foreground leading-tight truncate">
+            <p className="leading-tight truncate mt-0.5" style={{ color: "var(--gold-muted)", fontSize: "11px" }}>
               {leader.teamName}
             </p>
           )}
@@ -98,31 +133,42 @@ function LeaderRow({ leader }: { leader: CareerLeader }) {
         {/* Value + label */}
         <div className="text-right shrink-0 ml-1">
           <p
-            className={`text-sm font-black tabular-nums leading-tight ${
-              leader.isActive ? "text-primary" : "text-muted-foreground"
-            }`}
+            className="text-sm font-black tabular-nums leading-tight"
+            style={{ color: leader.isActive ? "var(--gold)" : "var(--gold-muted)" }}
           >
             {leader.careerValue.toLocaleString()}
           </p>
-          <p className="text-[10px] text-muted-foreground leading-tight whitespace-nowrap">
+          <p
+            className="leading-tight whitespace-nowrap"
+            style={{ color: "var(--gold-muted)", fontSize: "10px" }}
+          >
             {leader.isActive
               ? leader.gap > 0
                 ? `${leader.gap.toLocaleString()} away`
                 : "Record!"
-              : `Final`}
+              : "Final"}
           </p>
         </div>
       </div>
 
       {/* Progress bar */}
       <div className="mt-2 flex items-center gap-2">
-        <div className="flex-1 h-1 rounded-full bg-muted/40 overflow-hidden">
+        <div
+          className="flex-1 h-1 rounded-full overflow-hidden"
+          style={{ backgroundColor: "var(--gold-track)" }}
+        >
           <div
-            className={`h-full rounded-full ${barColor}`}
-            style={{ width: `${Math.round(leader.pct * 100)}%` }}
+            className="h-full rounded-full transition-all"
+            style={{
+              width: `${pctDisplay}%`,
+              backgroundColor: barColor,
+            }}
           />
         </div>
-        <span className="text-[10px] text-muted-foreground/60 tabular-nums w-7 text-right shrink-0">
+        <span
+          className="tabular-nums w-7 text-right shrink-0"
+          style={{ color: "rgba(200,169,110,0.4)", fontSize: "10px" }}
+        >
           {pctDisplay}%
         </span>
       </div>

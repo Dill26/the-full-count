@@ -5,8 +5,11 @@ export default function LeagueTrends() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 text-muted-foreground">
-        <div className="inline-block w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
+      <div className="flex flex-col items-center justify-center py-32" style={{ color: "var(--gold-muted)" }}>
+        <div
+          className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
+          style={{ borderColor: "var(--gold-border)", borderTopColor: "var(--gold)" }}
+        />
         <p className="text-sm">Loading league trends...</p>
       </div>
     );
@@ -24,11 +27,17 @@ export default function LeagueTrends() {
     <div className="max-w-5xl mx-auto grid grid-cols-2 gap-6">
       {/* HOT SIDE */}
       <div className="flex flex-col gap-4">
-        <h2 className="text-base font-bold tracking-tight text-orange-400 uppercase text-center">Who's Hot</h2>
-
+        <h2
+          className="text-base font-bold tracking-tight uppercase text-center"
+          style={{ color: "var(--gold)" }}
+        >
+          Who's Hot
+        </h2>
         <TeamTable teams={data.hottestTeams} hot={true} />
-
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1 text-center">
+        <p
+          className="text-xs font-semibold uppercase tracking-wider pt-1 text-center"
+          style={{ color: "var(--gold-muted)" }}
+        >
           League Leaders
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -40,11 +49,17 @@ export default function LeagueTrends() {
 
       {/* COLD SIDE */}
       <div className="flex flex-col gap-4">
-        <h2 className="text-base font-bold tracking-tight text-blue-400 uppercase text-center">Who's Cold</h2>
-
+        <h2
+          className="text-base font-bold tracking-tight uppercase text-center"
+          style={{ color: "var(--loss-blue)" }}
+        >
+          Who's Cold
+        </h2>
         <TeamTable teams={data.coldestTeams} hot={false} />
-
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-1 text-center">
+        <p
+          className="text-xs font-semibold uppercase tracking-wider pt-1 text-center"
+          style={{ color: "var(--gold-muted)" }}
+        >
           League Losers
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -58,24 +73,44 @@ export default function LeagueTrends() {
 }
 
 function TeamTable({ teams, hot }: { teams: TeamL10[]; hot: boolean }) {
-  const accentColor = hot ? "text-orange-400" : "text-blue-400";
-  const borderColor = hot ? "border-orange-900/40" : "border-blue-900/40";
-  const bgColor = hot ? "bg-orange-950/20" : "bg-blue-950/20";
+  const accentColor = hot ? "var(--gold)" : "var(--loss-blue)";
+  const borderColor = hot ? "rgba(200,169,110,0.25)" : "rgba(122,154,181,0.2)";
+  const bgColor = hot ? "rgba(200,169,110,0.04)" : "rgba(122,154,181,0.04)";
   const label = hot ? "Hottest Teams" : "Coldest Teams";
 
   return (
-    <div className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden`}>
-      <div className="px-4 py-2.5 border-b border-border/50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-center">{label}</h3>
+    <div
+      className="rounded-lg overflow-hidden"
+      style={{ border: `1px solid ${borderColor}`, backgroundColor: bgColor }}
+    >
+      <div
+        className="px-4 py-2.5"
+        style={{ borderBottom: "1px solid var(--gold-divider)" }}
+      >
+        <h3
+          className="text-xs font-semibold uppercase tracking-wider text-center"
+          style={{ color: "var(--gold-muted)", letterSpacing: "0.1em" }}
+        >
+          {label}
+        </h3>
       </div>
-      <div className="divide-y divide-border/30">
+      <div>
         {teams.map((team, i) => (
-          <div key={team.teamId} className="flex items-center justify-between px-4 py-2.5">
+          <div
+            key={team.teamId}
+            className="flex items-center justify-between px-4 py-2.5"
+            style={i < teams.length - 1 ? { borderBottom: "0.5px solid var(--gold-divider)" } : {}}
+          >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs text-muted-foreground w-4 shrink-0">{i + 1}</span>
+              <span className="text-xs w-4 shrink-0" style={{ color: "var(--gold-muted)" }}>
+                {i + 1}
+              </span>
               <span className="text-sm font-medium truncate">{team.teamName}</span>
             </div>
-            <span className={`text-sm font-bold tabular-nums shrink-0 ml-2 ${accentColor}`}>
+            <span
+              className="text-sm font-bold tabular-nums shrink-0 ml-2"
+              style={{ color: accentColor }}
+            >
               {team.wins}–{team.losses}
             </span>
           </div>
@@ -96,25 +131,48 @@ function StatCard({
   valueLabel: string;
   hot: boolean;
 }) {
-  const accentColor = hot ? "text-orange-400" : "text-blue-400";
-  const borderColor = hot ? "border-orange-900/40" : "border-blue-900/40";
-  const bgColor = hot ? "bg-orange-950/20" : "bg-blue-950/20";
+  const accentColor = hot ? "var(--gold)" : "var(--loss-blue)";
+  const borderColor = hot ? "rgba(200,169,110,0.25)" : "rgba(122,154,181,0.2)";
+  const bgColor = hot ? "rgba(200,169,110,0.04)" : "rgba(122,154,181,0.04)";
 
   return (
-    <div className={`rounded-lg border ${borderColor} ${bgColor} overflow-hidden flex flex-col`}>
-      <div className="px-3 py-2 border-b border-border/50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight text-center">{title}</h3>
+    <div
+      className="rounded-lg overflow-hidden flex flex-col"
+      style={{ border: `1px solid ${borderColor}`, backgroundColor: bgColor }}
+    >
+      <div
+        className="px-3 py-2"
+        style={{ borderBottom: "1px solid var(--gold-divider)" }}
+      >
+        <h3
+          className="text-xs font-semibold uppercase tracking-wider leading-tight text-center"
+          style={{ color: "var(--gold-muted)", letterSpacing: "0.1em", fontSize: "9px" }}
+        >
+          {title}
+        </h3>
       </div>
-      <div className="divide-y divide-border/30 flex-1">
+      <div className="flex-1">
         {players.map((player, i) => (
-          <div key={`${player.playerName}-${i}`} className="px-3 py-2">
+          <div
+            key={`${player.playerName}-${i}`}
+            className="px-3 py-2"
+            style={i < players.length - 1 ? { borderBottom: "0.5px solid var(--gold-divider)" } : {}}
+          >
             <div className="flex items-start justify-between gap-1">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium truncate leading-tight">{player.playerName}</p>
-                <p className="text-xs text-muted-foreground truncate leading-tight mt-0.5">{abbreviateTeam(player.teamName)}</p>
+                <p
+                  className="text-xs truncate leading-tight mt-0.5"
+                  style={{ color: "var(--gold-muted)" }}
+                >
+                  {abbreviateTeam(player.teamName)}
+                </p>
               </div>
-              <span className={`text-xs font-bold tabular-nums shrink-0 ${accentColor}`}>
-                {valueLabel === "AVG" ? player.value : player.value}
+              <span
+                className="text-xs font-bold tabular-nums shrink-0"
+                style={{ color: accentColor }}
+              >
+                {player.value}
               </span>
             </div>
           </div>
