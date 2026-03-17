@@ -20,13 +20,13 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>("team");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Nav bar: #0e1520 bg, 2px gold bottom border */}
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--t-bg)", color: "var(--t-primary)" }}>
+      {/* Nav bar */}
       <header
-        className="sticky top-0 z-10 backdrop-blur-sm"
+        className="sticky top-0 z-10"
         style={{
-          backgroundColor: "var(--nav-bg)",
-          borderBottom: "2px solid var(--gold)",
+          backgroundColor: "var(--t-nav-bg)",
+          borderBottom: "2px solid var(--t-gold)",
         }}
       >
         <div className="max-w-5xl mx-auto px-6 pt-5 pb-0">
@@ -34,7 +34,7 @@ function AppShell() {
           <div className="flex items-center gap-2 mb-4">
             <svg
               className="w-7 h-7"
-              style={{ color: "var(--gold)" }}
+              style={{ color: "var(--t-gold)" }}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -46,10 +46,7 @@ function AppShell() {
               <path d="M5.5 8.5 Q8 11 12 12 Q16 13 18.5 15.5" />
               <path d="M18.5 8.5 Q16 11 12 12 Q8 13 5.5 15.5" />
             </svg>
-            <h1
-              className="text-lg font-semibold tracking-tight"
-              style={{ color: "var(--gold)" }}
-            >
+            <h1 className="text-lg font-semibold tracking-tight" style={{ color: "var(--t-gold)" }}>
               MLB Dashboard
             </h1>
           </div>
@@ -63,14 +60,8 @@ function AppShell() {
                 className="px-4 py-2 text-sm font-medium transition-colors border-b-2"
                 style={
                   activeTab === tab.id
-                    ? {
-                        color: "var(--gold)",
-                        borderColor: "var(--gold)",
-                      }
-                    : {
-                        color: "var(--gold-muted)",
-                        borderColor: "transparent",
-                      }
+                    ? { color: "var(--t-gold)", borderColor: "var(--t-gold)" }
+                    : { color: "var(--t-nav-inactive)", borderColor: "transparent" }
                 }
               >
                 {tab.label}

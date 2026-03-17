@@ -1,14 +1,29 @@
 import { useLeagueTrends, TeamL10, PlayerStat } from "@/hooks/useLeagueTrends";
 
+const CARD: React.CSSProperties = {
+  backgroundColor: "var(--t-card)",
+  border: "1px solid var(--t-card-border)",
+  borderRadius: "8px",
+  overflow: "hidden",
+};
+
+const LABEL: React.CSSProperties = {
+  color: "var(--t-label)",
+  fontSize: "9px",
+  letterSpacing: "0.09em",
+  textTransform: "uppercase",
+  fontWeight: 600,
+};
+
 export default function LeagueTrends() {
   const { data, loading, error } = useLeagueTrends();
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32" style={{ color: "var(--gold-muted)" }}>
+      <div className="flex flex-col items-center justify-center py-32" style={{ color: "var(--t-secondary)" }}>
         <div
           className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-          style={{ borderColor: "var(--gold-border)", borderTopColor: "var(--gold)" }}
+          style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
         />
         <p className="text-sm">Loading league trends...</p>
       </div>
@@ -17,7 +32,7 @@ export default function LeagueTrends() {
 
   if (error || !data) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-5 py-4 text-sm text-destructive">
+      <div className="rounded-lg border border-red-300 bg-red-50 px-5 py-4 text-sm text-red-700">
         {error ?? "Failed to load league trends."}
       </div>
     );
@@ -27,91 +42,69 @@ export default function LeagueTrends() {
     <div className="max-w-5xl mx-auto grid grid-cols-2 gap-6">
       {/* HOT SIDE */}
       <div className="flex flex-col gap-4">
-        <h2
-          className="text-base font-bold tracking-tight uppercase text-center"
-          style={{ color: "var(--gold)" }}
-        >
+        <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
           Who's Hot
         </h2>
-        <TeamTable teams={data.hottestTeams} hot={true} />
-        <p
-          className="text-xs font-semibold uppercase text-center"
-          style={{ color: "var(--gold)", letterSpacing: "0.1em", fontSize: "9px", paddingTop: "4px" }}
-        >
+        <TeamTable teams={data.hottestTeams} label="Hottest Teams" recordColor="var(--t-win)" />
+        <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>
           League Leaders
         </p>
         <div className="grid grid-cols-3 gap-2">
-          <StatCard title="HR Leaders" players={data.hrLeaders} valueLabel="HR" />
-          <StatCard title="AVG Leaders" players={data.avgLeaders} valueLabel="AVG" />
-          <StatCard title="ERA Leaders" players={data.eraLeaders} valueLabel="ERA" />
+          <StatCard title="HR Leaders" players={data.hrLeaders} />
+          <StatCard title="AVG Leaders" players={data.avgLeaders} />
+          <StatCard title="ERA Leaders" players={data.eraLeaders} />
         </div>
       </div>
 
       {/* COLD SIDE */}
       <div className="flex flex-col gap-4">
-        <h2
-          className="text-base font-bold tracking-tight uppercase text-center"
-          style={{ color: "var(--gold)" }}
-        >
+        <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
           Who's Cold
         </h2>
-        <TeamTable teams={data.coldestTeams} hot={false} />
-        <p
-          className="text-xs font-semibold uppercase text-center"
-          style={{ color: "var(--gold)", letterSpacing: "0.1em", fontSize: "9px", paddingTop: "4px" }}
-        >
+        <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" />
+        <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>
           League Losers
         </p>
         <div className="grid grid-cols-3 gap-2">
-          <StatCard title="HR Laggards" players={data.hrLaggards} valueLabel="HR" />
-          <StatCard title="AVG Laggards" players={data.avgLaggards} valueLabel="AVG" />
-          <StatCard title="ERA Laggards" players={data.eraLaggards} valueLabel="ERA" />
+          <StatCard title="HR Laggards" players={data.hrLaggards} />
+          <StatCard title="AVG Laggards" players={data.avgLaggards} />
+          <StatCard title="ERA Laggards" players={data.eraLaggards} />
         </div>
       </div>
     </div>
   );
 }
 
-function TeamTable({ teams, hot }: { teams: TeamL10[]; hot: boolean }) {
-  const label = hot ? "Hottest Teams" : "Coldest Teams";
-  const recordColor = hot ? "var(--gold)" : "rgba(200,169,110,0.4)";
-
+function TeamTable({
+  teams,
+  label,
+  recordColor,
+}: {
+  teams: TeamL10[];
+  label: string;
+  recordColor: string;
+}) {
   return (
-    <div
-      className="rounded-lg overflow-hidden"
-      style={{
-        border: "1px solid var(--gold-border)",
-        backgroundColor: "hsl(var(--card))",
-      }}
-    >
-      <div
-        className="px-4 py-2.5"
-        style={{ borderBottom: "1px solid var(--gold-divider)" }}
-      >
-        <h3
-          className="text-xs font-semibold uppercase text-center"
-          style={{ color: "var(--gold-muted)", letterSpacing: "0.1em", fontSize: "9px" }}
-        >
-          {label}
-        </h3>
+    <div style={CARD}>
+      <div className="px-4 py-2.5" style={{ borderBottom: "0.5px solid var(--t-divider)" }}>
+        <h3 className="text-center" style={LABEL}>{label}</h3>
       </div>
       <div>
         {teams.map((team, i) => (
           <div
             key={team.teamId}
             className="flex items-center justify-between px-4 py-2.5"
-            style={i < teams.length - 1 ? { borderBottom: "0.5px solid var(--gold-divider)" } : {}}
+            style={i < teams.length - 1 ? { borderBottom: "0.5px solid var(--t-divider)" } : {}}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs w-4 shrink-0" style={{ color: "var(--gold-muted)" }}>
+              <span className="text-xs w-4 shrink-0" style={{ color: "var(--t-rank-muted)" }}>
                 {i + 1}
               </span>
-              <span className="text-sm font-medium truncate">{team.teamName}</span>
+              <span className="text-sm font-medium truncate" style={{ color: "var(--t-primary)" }}>
+                {team.teamName}
+              </span>
             </div>
-            <span
-              className="text-sm font-bold tabular-nums shrink-0 ml-2"
-              style={{ color: recordColor }}
-            >
+            <span className="text-sm font-bold tabular-nums shrink-0 ml-2" style={{ color: recordColor }}>
               {team.wins}–{team.losses}
             </span>
           </div>
@@ -124,56 +117,38 @@ function TeamTable({ teams, hot }: { teams: TeamL10[]; hot: boolean }) {
 function StatCard({
   title,
   players,
-  valueLabel,
 }: {
   title: string;
   players: PlayerStat[];
-  valueLabel: string;
+  valueLabel?: string;
 }) {
   return (
-    <div
-      className="rounded-lg overflow-hidden flex flex-col"
-      style={{
-        border: "1px solid var(--gold-border)",
-        backgroundColor: "hsl(var(--card))",
-      }}
-    >
-      <div
-        className="px-3 py-2"
-        style={{ borderBottom: "1px solid var(--gold-divider)" }}
-      >
-        <h3
-          className="font-semibold uppercase leading-tight text-center"
-          style={{ color: "var(--gold)", letterSpacing: "0.1em", fontSize: "9px" }}
-        >
-          {title}
-        </h3>
+    <div style={CARD} className="flex flex-col">
+      <div className="px-3 py-2" style={{ borderBottom: "0.5px solid var(--t-divider)" }}>
+        <h3 className="leading-tight text-center" style={LABEL}>{title}</h3>
       </div>
       <div className="flex-1">
         {players.map((player, i) => (
           <div
             key={`${player.playerName}-${i}`}
             className="px-3 py-2"
-            style={i < players.length - 1 ? { borderBottom: "0.5px solid var(--gold-divider)" } : {}}
+            style={i < players.length - 1 ? { borderBottom: "0.5px solid var(--t-divider)" } : {}}
           >
             <div className="flex items-start justify-between gap-1">
               <div className="min-w-0 flex-1">
                 <p
                   className="font-medium leading-tight"
-                  style={{ fontSize: "10px", color: "hsl(var(--foreground))" }}
+                  style={{ fontSize: "10px", color: "var(--t-primary)" }}
                 >
                   {player.playerName}
                 </p>
-                <p
-                  className="leading-tight mt-0.5"
-                  style={{ fontSize: "10px", color: "var(--gold-muted)" }}
-                >
+                <p className="leading-tight mt-0.5" style={{ fontSize: "10px", color: "var(--t-secondary)" }}>
                   {abbreviateTeam(player.teamName)}
                 </p>
               </div>
               <span
                 className="font-bold tabular-nums shrink-0"
-                style={{ fontSize: "10px", color: "var(--gold)" }}
+                style={{ fontSize: "10px", color: "var(--t-primary)" }}
               >
                 {player.value}
               </span>

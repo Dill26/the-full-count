@@ -2,6 +2,24 @@ import { useState, useRef } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
 import { MLB_TEAMS } from "@/lib/teams";
 
+const S = {
+  card: {
+    backgroundColor: "var(--t-card)",
+    border: "1px solid var(--t-card-border)",
+    borderRadius: "8px",
+  } as React.CSSProperties,
+  label: {
+    color: "var(--t-label)",
+    fontSize: "9px",
+    letterSpacing: "0.09em",
+    textTransform: "uppercase" as const,
+    fontWeight: 600,
+  } as React.CSSProperties,
+  secondary: { color: "var(--t-secondary)" } as React.CSSProperties,
+  primary: { color: "var(--t-primary)" } as React.CSSProperties,
+  divider: { borderBottom: "0.5px solid var(--t-divider)" } as React.CSSProperties,
+};
+
 export default function Dashboard() {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -35,23 +53,17 @@ export default function Dashboard() {
     <div className="max-w-3xl mx-auto">
       {/* Team search */}
       <div className="mb-8">
-        <label
-          className="block text-xs font-medium mb-2 uppercase tracking-wider"
-          style={{ color: "var(--gold-muted)" }}
-        >
+        <label className="block mb-2" style={S.label}>
           Select Team
         </label>
         <div className="relative">
           <div
-            className="flex items-center rounded-lg px-4 py-3 transition-colors"
-            style={{
-              backgroundColor: "hsl(var(--card))",
-              border: "1px solid var(--gold-border)",
-            }}
+            className="flex items-center px-4 py-3 transition-colors"
+            style={S.card}
           >
             <svg
               className="w-4 h-4 shrink-0 mr-2"
-              style={{ color: "var(--gold-muted)" }}
+              style={S.secondary}
               viewBox="0 0 20 20"
               fill="none"
               stroke="currentColor"
@@ -66,7 +78,7 @@ export default function Dashboard() {
               ref={inputRef}
               type="text"
               className="flex-1 bg-transparent text-sm outline-none"
-              style={{ color: "hsl(var(--foreground))" }}
+              style={S.primary}
               placeholder="Search for a team..."
               value={query}
               onChange={(e) => {
@@ -80,8 +92,8 @@ export default function Dashboard() {
             {query && (
               <button
                 onClick={clearTeam}
-                className="shrink-0 ml-2 transition-colors"
-                style={{ color: "var(--gold-muted)" }}
+                className="shrink-0 ml-2"
+                style={S.secondary}
               >
                 <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -92,20 +104,17 @@ export default function Dashboard() {
 
           {open && suggestions.length > 0 && (
             <div
-              className="absolute z-20 mt-1 w-full rounded-lg shadow-lg overflow-hidden max-h-64 overflow-y-auto"
-              style={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid var(--gold-border)",
-              }}
+              className="absolute z-20 mt-1 w-full overflow-hidden max-h-64 overflow-y-auto shadow-md"
+              style={{ ...S.card, borderRadius: "8px" }}
             >
               {suggestions.map((team) => (
                 <button
                   key={team.id}
-                  className="w-full flex items-center px-4 py-3 text-left text-sm font-medium transition-colors"
+                  className="w-full flex items-center px-4 py-3 text-left text-sm font-medium"
                   style={
                     team.id === selectedTeamId
-                      ? { backgroundColor: "hsl(var(--accent))", color: "var(--gold)" }
-                      : { color: "hsl(var(--foreground))" }
+                      ? { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-win)", ...S.divider }
+                      : { color: "var(--t-primary)", ...S.divider }
                   }
                   onMouseDown={() => pickTeam(team.id, team.name)}
                 >
@@ -119,21 +128,13 @@ export default function Dashboard() {
 
       {/* Empty state */}
       {!selectedTeamId && (
-        <div className="text-center py-20" style={{ color: "var(--gold-muted)" }}>
-          <svg
-            className="w-14 h-14 mx-auto mb-4 opacity-30"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
+        <div className="text-center py-20" style={S.secondary}>
+          <svg className="w-14 h-14 mx-auto mb-4 opacity-25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="10" />
             <path d="M5.5 8.5 Q8 11 12 12 Q16 13 18.5 15.5" />
             <path d="M18.5 8.5 Q16 11 12 12 Q8 13 5.5 15.5" />
           </svg>
-          <p className="text-base font-medium" style={{ color: "hsl(var(--foreground))" }}>
+          <p className="text-base font-medium" style={S.primary}>
             Pick a team to see their recent results
           </p>
         </div>
@@ -141,10 +142,10 @@ export default function Dashboard() {
 
       {/* Loading */}
       {selectedTeamId && loading && (
-        <div className="text-center py-20" style={{ color: "var(--gold-muted)" }}>
+        <div className="text-center py-20" style={S.secondary}>
           <div
             className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-            style={{ borderColor: "var(--gold-border)", borderTopColor: "var(--gold)" }}
+            style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
           />
           <p className="text-sm">Loading games...</p>
         </div>
@@ -152,14 +153,14 @@ export default function Dashboard() {
 
       {/* Error */}
       {selectedTeamId && error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-5 py-4 text-sm text-destructive">
+        <div className="rounded-lg border border-red-300 bg-red-50 px-5 py-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {/* No games */}
       {selectedTeamId && !loading && !error && games.length === 0 && (
-        <div className="text-center py-20 text-sm" style={{ color: "var(--gold-muted)" }}>
+        <div className="text-center py-20 text-sm" style={S.secondary}>
           No recent games found for {selectedTeam?.name}.
         </div>
       )}
@@ -168,15 +169,12 @@ export default function Dashboard() {
       {selectedTeamId && !loading && games.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold">Last {games.length} Games</h2>
-            <span
-              className="text-xs font-medium uppercase tracking-wider"
-              style={{ color: "var(--gold-muted)" }}
-            >
-              {selectedTeam?.name}
-            </span>
+            <h2 className="text-base font-semibold" style={S.primary}>
+              Last {games.length} Games
+            </h2>
+            <span style={{ ...S.label }}>{selectedTeam?.name}</span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {games.map((game) => (
               <GameCard key={game.gamePk} game={game} teamId={selectedTeamId!} />
             ))}
@@ -215,46 +213,33 @@ function GameCard({ game, teamId }: { game: Game; teamId: number }) {
     year: "numeric",
   });
 
-  const cardStyle = isFinal
-    ? isWin
-      ? {
-          backgroundColor: "rgba(200,169,110,0.07)",
-          border: "1px solid rgba(200,169,110,0.3)",
-        }
-      : {
-          backgroundColor: "rgba(200,169,110,0.03)",
-          border: "1px solid rgba(200,169,110,0.12)",
-        }
-    : {
-        backgroundColor: "hsl(var(--card))",
-        border: "1px solid var(--gold-border)",
-      };
-
-  const badgeStyle = isFinal
-    ? isWin
-      ? { backgroundColor: "rgba(200,169,110,0.15)", color: "var(--gold)" }
-      : { backgroundColor: "rgba(200,169,110,0.06)", color: "rgba(200,169,110,0.4)" }
-    : { backgroundColor: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
-
-  const scoreColor = isWin ? "var(--gold)" : "rgba(200,169,110,0.4)";
-
   return (
     <div
-      className="flex items-center justify-between rounded-lg px-5 py-4 transition-colors"
-      style={cardStyle}
+      className="flex items-center justify-between px-5 py-4"
+      style={{
+        backgroundColor: "var(--t-card)",
+        border: "1px solid var(--t-card-border)",
+        borderRadius: "8px",
+      }}
     >
       <div className="flex items-center gap-4">
         <span
           className="inline-flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold shrink-0"
-          style={badgeStyle}
+          style={
+            isFinal
+              ? isWin
+                ? { backgroundColor: "rgba(138,106,46,0.12)", color: "var(--t-win)" }
+                : { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-loss)" }
+              : { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-secondary)" }
+          }
         >
           {isFinal ? (isWin ? "W" : "L") : "—"}
         </span>
         <div>
-          <p className="text-sm font-medium leading-tight">
+          <p className="text-sm font-medium leading-tight" style={{ color: "var(--t-primary)" }}>
             {isHome ? "vs" : "@"} {opponentSide.team.name}
           </p>
-          <p className="text-xs mt-0.5" style={{ color: "var(--gold-muted)" }}>
+          <p className="text-xs mt-0.5" style={{ color: "var(--t-secondary)" }}>
             {dateStr}
           </p>
         </div>
@@ -265,16 +250,16 @@ function GameCard({ game, teamId }: { game: Game; teamId: number }) {
           <>
             <p
               className="text-lg font-bold tabular-nums leading-tight"
-              style={{ color: scoreColor }}
+              style={{ color: isWin ? "var(--t-win)" : "var(--t-loss)" }}
             >
               {teamScore}–{opponentScore}
             </p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--gold-muted)" }}>
+            <p className="text-xs mt-0.5" style={{ color: "var(--t-secondary)" }}>
               Final
             </p>
           </>
         ) : (
-          <p className="text-sm" style={{ color: "var(--gold-muted)" }}>
+          <p className="text-sm" style={{ color: "var(--t-secondary)" }}>
             {game.status.abstractGameState}
           </p>
         )}
@@ -297,24 +282,22 @@ function RecordSummary({ games, teamId }: { games: Game[]; teamId: number }) {
 
   return (
     <div
-      className="mt-5 flex items-center gap-3 rounded-lg px-5 py-3"
+      className="mt-4 flex items-center gap-3 px-5 py-3"
       style={{
-        border: "1px solid var(--gold-border)",
-        backgroundColor: "hsl(var(--card))",
+        backgroundColor: "var(--t-card)",
+        border: "1px solid var(--t-card-border)",
+        borderRadius: "8px",
       }}
     >
-      <span
-        className="text-xs uppercase tracking-wider font-medium"
-        style={{ color: "var(--gold-muted)" }}
-      >
+      <span style={{ color: "var(--t-secondary)", fontSize: "9px", letterSpacing: "0.09em", textTransform: "uppercase", fontWeight: 600 }}>
         Record
       </span>
       <span className="text-sm font-semibold">
-        <span style={{ color: "var(--gold)" }}>{wins}W</span>
-        <span style={{ color: "var(--gold-muted)" }}> – </span>
-        <span style={{ color: "rgba(200,169,110,0.4)" }}>{losses}L</span>
+        <span style={{ color: "var(--t-win)" }}>{wins}W</span>
+        <span style={{ color: "var(--t-secondary)" }}> – </span>
+        <span style={{ color: "var(--t-loss)" }}>{losses}L</span>
       </span>
-      <span className="text-xs ml-auto" style={{ color: "var(--gold-muted)" }}>
+      <span className="text-xs ml-auto" style={{ color: "var(--t-secondary)" }}>
         last {finalGames.length} games
       </span>
     </div>
