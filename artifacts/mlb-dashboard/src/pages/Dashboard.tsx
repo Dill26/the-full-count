@@ -222,8 +222,8 @@ function GameCard({ game, teamId }: { game: Game; teamId: number }) {
           border: "1px solid rgba(200,169,110,0.3)",
         }
       : {
-          backgroundColor: "rgba(122,154,181,0.07)",
-          border: "1px solid rgba(122,154,181,0.25)",
+          backgroundColor: "rgba(200,169,110,0.03)",
+          border: "1px solid rgba(200,169,110,0.12)",
         }
     : {
         backgroundColor: "hsl(var(--card))",
@@ -233,10 +233,10 @@ function GameCard({ game, teamId }: { game: Game; teamId: number }) {
   const badgeStyle = isFinal
     ? isWin
       ? { backgroundColor: "rgba(200,169,110,0.15)", color: "var(--gold)" }
-      : { backgroundColor: "rgba(122,154,181,0.15)", color: "var(--loss-blue)" }
+      : { backgroundColor: "rgba(200,169,110,0.06)", color: "rgba(200,169,110,0.4)" }
     : { backgroundColor: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" };
 
-  const scoreColor = isWin ? "var(--gold)" : "var(--loss-blue)";
+  const scoreColor = isWin ? "var(--gold)" : "rgba(200,169,110,0.4)";
 
   return (
     <div
@@ -312,7 +312,7 @@ function RecordSummary({ games, teamId }: { games: Game[]; teamId: number }) {
       <span className="text-sm font-semibold">
         <span style={{ color: "var(--gold)" }}>{wins}W</span>
         <span style={{ color: "var(--gold-muted)" }}> – </span>
-        <span style={{ color: "var(--loss-blue)" }}>{losses}L</span>
+        <span style={{ color: "rgba(200,169,110,0.4)" }}>{losses}L</span>
       </span>
       <span className="text-xs ml-auto" style={{ color: "var(--gold-muted)" }}>
         last {finalGames.length} games
