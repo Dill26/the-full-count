@@ -93,7 +93,7 @@ function LeaderRow({ leader, isLast }: { leader: CareerLeader; isLast: boolean }
           className="text-sm font-black w-8 shrink-0 tabular-nums"
           style={{ color: leader.isActive ? "var(--t-rank-active)" : "var(--t-rank-retired)" }}
         >
-          #{leader.allTimeRank}
+          #{leader.isEstimatedRank && leader.allTimeRank > 100 ? "100+" : leader.allTimeRank}
         </span>
 
         {/* Name + team */}
