@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -146,14 +146,48 @@ interface Props {
   player: PlayerDetails;
 }
 
+// Pitcher position codes from the MLB Stats API
+const PITCHER_POS = new Set(["SP", "RP", "P"]);
+
 export function CareerTrajectory({ player }: Props) {
   const { career, loading } = usePlayerCareer(player.id);
 
-  const isPitcher = !!player.pitchingStats && !player.hittingStats;
-  const isTwoWay = !!player.pitchingStats && !!player.hittingStats;
+  // --- Layered pitcher detection ---
+  // Step 1: primary position code (available immediately, most reliable)
+  const isPitcherByPosition =
+    PITCHER_POS.has(player.position) || player.primaryPositionType === "Pitcher";
 
-  const defaultToggle: Toggle = isPitcher ? "ERA" : "HR";
+  // Step 2: career data fallback — if position is ambiguous, compare career IP vs career AB
+  const careerTotalIP =
+    career?.pitchYears.reduce((s, y) => s + y.inningsPitched, 0) ?? 0;
+  const careerTotalAB =
+    career?.hitYears.reduce((s, y) => s + y.atBats, 0) ?? 0;
+  const isPitcherByCareer =
+    career !== null && !isPitcherByPosition && careerTotalIP > careerTotalAB;
+
+  const isPitcher = isPitcherByPosition || isPitcherByCareer;
+
+  // Two-way: pitcher who also has a real hitting career
+  // AB/IP ≥ 0.5 guards against pitchers with incidental NL at-bats
+  const isTwoWay =
+    isPitcher &&
+    career !== null &&
+    careerTotalAB >= 100 &&
+    careerTotalIP > 0 &&
+    careerTotalAB / careerTotalIP >= 0.5;
+
+  // Default toggle from position code (career not yet loaded)
+  const defaultToggle: Toggle = isPitcherByPosition ? "ERA" : "HR";
   const [activeToggle, setActiveToggle] = useState<Toggle>(defaultToggle);
+
+  // After career loads, if career data reveals a pitcher with an ambiguous position code,
+  // switch the toggle from a hit stat to ERA.
+  useEffect(() => {
+    if (isPitcherByCareer && HIT_TOGGLES.includes(activeToggle as HitToggle)) {
+      setActiveToggle("ERA");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPitcherByCareer]);
 
   const toggles: Toggle[] = isTwoWay
     ? [...HIT_TOGGLES, ...PITCH_TOGGLES]

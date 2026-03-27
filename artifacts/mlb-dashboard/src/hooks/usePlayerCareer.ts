@@ -87,6 +87,8 @@ export function usePlayerCareer(playerId: number | null) {
         for (const split of hitData.stats?.[0]?.splits ?? []) {
           const yr = split.season as string;
           if (!yr) continue;
+          // Skip combined "2 Teams" totals rows the API sometimes inserts for traded players
+          if ((split.numTeams ?? 1) > 1) continue;
           const s = split.stat ?? {};
           const teamId: number = split.team?.id ?? 0;
           const teamName: string = split.team?.name ?? "";
@@ -149,6 +151,8 @@ export function usePlayerCareer(playerId: number | null) {
         for (const split of pitchData.stats?.[0]?.splits ?? []) {
           const yr = split.season as string;
           if (!yr) continue;
+          // Skip combined "2 Teams" totals rows the API sometimes inserts for traded players
+          if ((split.numTeams ?? 1) > 1) continue;
           const s = split.stat ?? {};
           const teamId: number = split.team?.id ?? 0;
           const teamName: string = split.team?.name ?? "";
