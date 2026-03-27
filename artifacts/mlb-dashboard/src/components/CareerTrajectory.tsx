@@ -90,11 +90,11 @@ const GOLD_MUTED = "rgba(138,106,46,0.45)";
 const GOLD_FILL = "rgba(138,106,46,0.10)";
 const GOLD_AVG = "rgba(138,106,46,0.30)";
 
-type HitToggle = "HR" | "AVG" | "RBI" | "OBP" | "SLG";
+type HitToggle = "HR" | "AVG" | "RBI" | "OBP" | "SLG" | "OPS";
 type PitchToggle = "ERA" | "Strikeouts" | "WHIP" | "Wins" | "IP";
 type Toggle = HitToggle | PitchToggle;
 
-const HIT_TOGGLES: HitToggle[] = ["HR", "AVG", "RBI", "OBP", "SLG"];
+const HIT_TOGGLES: HitToggle[] = ["HR", "AVG", "RBI", "OBP", "SLG", "OPS"];
 const PITCH_TOGGLES: PitchToggle[] = ["ERA", "Strikeouts", "WHIP", "Wins", "IP"];
 
 const COUNTING_HIT: Set<string> = new Set(["HR", "RBI"]);
@@ -111,6 +111,7 @@ function getHitValue(year: HitYear, toggle: HitToggle): number {
     case "RBI": return year.rbi;
     case "OBP": return year.obp;
     case "SLG": return year.slg;
+    case "OPS": return year.ops;
   }
 }
 
@@ -128,6 +129,8 @@ function formatValue(val: number, toggle: Toggle): string {
   if (toggle === "AVG" || toggle === "OBP" || toggle === "SLG") {
     return "." + Math.round(val * 1000).toString().padStart(3, "0");
   }
+  if (toggle === "OPS") return val.toFixed(3);
+
   if (toggle === "ERA" || toggle === "WHIP") return val.toFixed(2);
   if (toggle === "IP") return val.toFixed(1);
   return Math.round(val).toString();

@@ -9,6 +9,7 @@ export interface HitYear {
   rbi: number;
   obp: number;
   slg: number;
+  ops: number;
   gamesPlayed: number;
   hits: number;
   atBats: number;
@@ -121,6 +122,7 @@ export function usePlayerCareer(playerId: number | null) {
               rbi: s.rbi ?? 0,
               obp: parseRate(s.obp),
               slg: parseRate(s.slg),
+              ops: parseRate(s.ops),
               gamesPlayed: gp,
               hits: s.hits ?? 0,
               atBats: s.atBats ?? 0,
@@ -142,6 +144,7 @@ export function usePlayerCareer(playerId: number | null) {
           if (hy.atBats > 0) {
             hy.avg = Math.round((hy.hits / hy.atBats) * 1000) / 1000;
           }
+          hy.ops = Math.round((hy.obp + hy.slg) * 1000) / 1000;
         }
 
         // --- Pitching ---
