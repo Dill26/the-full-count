@@ -282,16 +282,11 @@ export function CareerTrajectory({ player }: Props) {
         const rawVal = isHitToggle
           ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
           : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
-        proj2026 = gp >= 5 ? Math.round((rawVal / gp) * 162 * 10) / 10 : null;
+        proj2026 = gp > 0 ? Math.round((rawVal / gp) * 162 * 10) / 10 : null;
       } else {
-        const gpRate = isHitToggle
-          ? (current2026 as HitYear).gamesPlayed
-          : (current2026 as PitchYear).gamesPlayed;
-        if (gpRate >= 5) {
-          proj2026 = isHitToggle
-            ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
-            : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
-        }
+        proj2026 = isHitToggle
+          ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
+          : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
       }
     }
 
