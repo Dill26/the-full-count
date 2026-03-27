@@ -315,54 +315,73 @@ export function CareerTrajectory({ player }: Props) {
   }, [career, activeToggle, isHitToggle]);
 
   // Background shading plugin — one rectangle per team era
+  // Pixel positions are read from actual rendered element x coordinates (afterUpdate)
+  // so shading width is exactly proportional to the number of seasons per era.
   const bgPlugin = useMemo(() => {
     if (!chartData) return null;
-    const { teamEras, labels } = chartData;
-    const lastLabelIdx = labels.length - 1; // "2026" label index
+    const { teamEras } = chartData;
+
+    // Cache filled by afterUpdate, consumed by beforeDatasetsDraw
+    let cachedEraRects: Array<{ color: string; x1: number; x2: number }> = [];
+    let cachedTransitionXs: number[] = [];
 
     return {
       id: "teamBackground",
-      beforeDatasetsDraw(chart: ChartJS<"line">) {
-        const { ctx, chartArea, scales } = chart;
+
+      afterUpdate(chart: ChartJS<"line">) {
+        const { chartArea, scales } = chart;
         const xScale = scales["x"];
         if (!xScale || !chartArea) return;
 
-        for (const era of teamEras) {
-          // Left boundary
-          const x1 =
-            era.startIdx === 0
-              ? chartArea.left
-              : (xScale.getPixelForValue(era.startIdx - 1) +
-                  xScale.getPixelForValue(era.startIdx)) /
-                2;
-          // Right boundary — extend to chart edge if era reaches the 2026 label
-          const x2 =
-            era.endIdx >= lastLabelIdx
-              ? chartArea.right
-              : (xScale.getPixelForValue(era.endIdx) +
-                  xScale.getPixelForValue(era.endIdx + 1)) /
-                2;
+        // Get the x pixel for a given data-point index.
+        // Prefer the actual rendered element position; fall back to scale math.
+        const getX = (idx: number): number => {
+          // Try dataset 0 first (main line), then dataset 1 (dashed projection)
+          for (let d = 0; d < chart.data.datasets.length; d++) {
+            const el = chart.getDatasetMeta(d).data[idx];
+            if (el && typeof el.x === "number" && isFinite(el.x)) return el.x;
+          }
+          return xScale.getPixelForValue(idx);
+        };
 
+        const n = teamEras.length;
+
+        cachedEraRects = teamEras.map((era, i) => {
+          const x1 =
+            i === 0
+              ? chartArea.left
+              : (getX(teamEras[i - 1].endIdx) + getX(era.startIdx)) / 2;
+          const x2 =
+            i === n - 1
+              ? chartArea.right
+              : (getX(era.endIdx) + getX(teamEras[i + 1].startIdx)) / 2;
+          return { color: era.color, x1, x2 };
+        });
+
+        cachedTransitionXs = teamEras.slice(0, -1).map((era, i) =>
+          (getX(era.endIdx) + getX(teamEras[i + 1].startIdx)) / 2
+        );
+      },
+
+      beforeDatasetsDraw(chart: ChartJS<"line">) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea || cachedEraRects.length === 0) return;
+
+        for (const { color, x1, x2 } of cachedEraRects) {
           ctx.save();
-          ctx.fillStyle = hexToRgba(era.color, 0.15);
+          ctx.fillStyle = hexToRgba(color, 0.15);
           ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
           ctx.restore();
         }
 
-        // Vertical solid lines at each team transition
-        for (let i = 0; i < teamEras.length - 1; i++) {
-          const era = teamEras[i];
-          const transitionX =
-            (xScale.getPixelForValue(era.endIdx) +
-              xScale.getPixelForValue(era.endIdx + 1)) /
-            2;
+        for (const tx of cachedTransitionXs) {
           ctx.save();
           ctx.strokeStyle = "rgba(28,20,16,0.28)";
           ctx.lineWidth = 1.5;
           ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.moveTo(transitionX, chartArea.top);
-          ctx.lineTo(transitionX, chartArea.bottom);
+          ctx.moveTo(tx, chartArea.top);
+          ctx.lineTo(tx, chartArea.bottom);
           ctx.stroke();
           ctx.restore();
         }
