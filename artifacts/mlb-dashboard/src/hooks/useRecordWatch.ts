@@ -194,35 +194,16 @@ export function useRecordWatch() {
         (rosterData.people ?? []).map((p: { id: number }) => p.id)
       );
 
-      // Collect season leaders across multiple stat types to build a comprehensive
-      // set of players who actually played this season. This covers:
-      //   • hits       → most position players
-      //   • homeRuns   → power hitters specifically
-      //   • gamesPlayed → broadest position player coverage (everyone who appeared)
-      //   • strikeouts (pitching) → starting and relief pitchers
-      //   • wins       → pitchers who earned wins
-      const seasonChecks = await Promise.all([
-        fetch(`https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=hits&season=${season}&sportId=1&limit=500&statGroup=hitting&leaderGameTypes=R`).then(r => r.json()),
-        fetch(`https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=homeRuns&season=${season}&sportId=1&limit=500&statGroup=hitting&leaderGameTypes=R`).then(r => r.json()),
-        fetch(`https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=gamesPlayed&season=${season}&sportId=1&limit=500&statGroup=hitting&leaderGameTypes=R`).then(r => r.json()),
-        fetch(`https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=strikeouts&season=${season}&sportId=1&limit=500&statGroup=pitching&leaderGameTypes=R`).then(r => r.json()),
-        fetch(`https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=wins&season=${season}&sportId=1&limit=500&statGroup=pitching&leaderGameTypes=R`).then(r => r.json()),
-      ]);
-
-      const playedThisSeasonIds = new Set<number>();
-      for (const data of seasonChecks) {
-        (data.leagueLeaders?.[0]?.leaders ?? []).forEach(
-          (l: { person: { id: number } }) => playedThisSeasonIds.add(l.person?.id)
-        );
-      }
-
+      // A player is "active" if they are on the current season's 40-man roster.
+      // We do NOT require them to have played in a game yet — early in the season
+      // many roster players haven't appeared, which would incorrectly hide them.
       function isActiveChaser(id: number): boolean {
-        return rosterIds.has(id) && playedThisSeasonIds.has(id);
+        return rosterIds.has(id);
       }
 
       const results = await Promise.all(
         CATEGORIES.map((cfg) =>
-          processCategory(cfg, isActiveChaser, playedThisSeasonIds, season)
+          processCategory(cfg, isActiveChaser, season)
         )
       );
 
@@ -232,7 +213,6 @@ export function useRecordWatch() {
     async function processCategory(
       cfg: CategoryConfig,
       isActiveChaser: (id: number) => boolean,
-      playedThisSeasonIds: Set<number>,
       season: number
     ): Promise<CareerCategory> {
       type LeaderEntry = {

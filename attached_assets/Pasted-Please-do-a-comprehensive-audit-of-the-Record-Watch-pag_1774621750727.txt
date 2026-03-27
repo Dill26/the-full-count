@@ -1,0 +1,69 @@
+Please do a comprehensive audit of the Record 
+Watch page and fix all issues you find.
+
+DO NOT make any changes until you have fully 
+investigated and understood the root cause 
+of each problem. Diagnose first, fix second.
+
+KNOWN ISSUES TO INVESTIGATE:
+
+ISSUE 1 - MISSING ACTIVE PLAYERS:
+Several record categories are showing only 
+2 retired legends and then jumping straight 
+to #100+ players. There should be more active 
+players appearing between the legends and 
+the #100+ group.
+
+For example Career Strikeouts shows Nolan Ryan 
+and Randy Johnson then nothing — but Justin 
+Verlander, Max Scherzer and Clayton Kershaw 
+should all be appearing as active chasers.
+
+Career Wins shows only Cy Young and Walter 
+Johnson then nothing — but Justin Verlander 
+and others should appear.
+
+Please investigate why active players with 
+significant career totals are not appearing 
+in these categories and fix the root cause.
+
+ISSUE 2 - POTENTIALLY INCORRECT DATA:
+Some career totals may be incorrect. Before 
+fixing anything, verify the following against 
+what the MLB Stats API actually returns:
+
+- Mike Trout showing 405 HR — verify this 
+  is regular season only
+- Manny Machado showing 369 HR — verify
+- Giancarlo Stanton showing 453 HR — verify
+- Career Wins active players — verify totals
+- Career Innings Pitched active players — 
+  verify totals and that they are showing 
+  in the correct format
+
+ISSUE 3 - CAREER ERRORS ACTIVE PLAYERS:
+The active players showing for Career Errors 
+(Javier Baez 169, Willy Adames 120, Alex 
+Bregman 103) — verify these are genuinely 
+the active leaders in career errors and 
+not random players being pulled incorrectly.
+
+INVESTIGATION STEPS:
+1. Check the API calls for each category 
+   and log what the API is actually returning
+2. Check why some categories show active 
+   players and others do not
+3. Check if there is a filtering issue 
+   causing active players to be excluded 
+   from certain categories
+4. Check if career totals include postseason 
+   stats — they should be regular season only
+5. Only after understanding the root cause 
+   of each issue, apply the fixes
+
+IMPORTANT:
+Do not hardcode any player names or stats.
+All data must come from the MLB Stats API.
+Keep all other pages exactly as they are.
+Report back what you found before and 
+after fixing so we can verify the changes.
