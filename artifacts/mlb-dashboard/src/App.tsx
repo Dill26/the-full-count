@@ -11,8 +11,8 @@ type Tab = "league" | "team" | "player" | "records";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "league", label: "League Trends" },
-  { id: "team", label: "How's My Team Doing" },
-  { id: "player", label: "How's My Player Doing" },
+  { id: "team", label: "Team Analysis" },
+  { id: "player", label: "Player Analysis" },
   { id: "records", label: "Record Watch" },
 ];
 
