@@ -1,0 +1,67 @@
+Please audit and fix the Record Watch page 
+data issues. These are systemic query problems 
+not one-time fixes.
+
+IMPORTANT RULES BEFORE YOU START:
+- Do NOT hardcode any player names, totals 
+  or ranks anywhere in the code
+- Fix the underlying API query logic only
+- After fixing, the correct players should 
+  appear dynamically for any category
+- Test each fix by logging what the API 
+  actually returns before and after
+
+ISSUE 1 - WRONG ACTIVE PLAYERS APPEARING:
+Some categories are showing incorrect active 
+players. For example Career RBI and Career 
+Innings Pitched are not showing the true 
+active leaders — they appear to be pulling 
+random active players rather than the ones 
+with the highest career totals.
+
+Investigate the active player query logic 
+for all 9 categories and identify why it 
+is not consistently returning the players 
+with the highest career totals in each 
+category.
+
+The fix must ensure that for every category 
+the app pulls all active MLB roster players, 
+ranks them by their career total in that 
+specific category, and displays the top 
+active players by actual career total.
+
+ISSUE 2 - GAPS BETWEEN RETIRED LEGENDS 
+AND ACTIVE PLAYERS:
+Some categories show retired legends at #1 
+and #2 then jump straight to active players 
+ranked #36 or higher with nobody in between.
+
+This gap exists because the all time 
+leaderboard API query is not pulling enough 
+players to find all the retired players 
+between the legends and the active chasers.
+
+Investigate and fix the query depth so 
+retired players who fall between the top 
+legends and the active chasers are properly 
+ranked and displayed where applicable.
+
+ISSUE 3 - CAREER TOTALS MAY INCLUDE 
+POSTSEASON STATS:
+Verify that all career totals across all 
+9 categories are using regular season 
+stats only. If any category is including 
+postseason stats fix it to use 
+regular season only consistently.
+
+SYSTEMIC FIX REQUIREMENT:
+The goal is not to fix individual player 
+entries. The goal is to fix the query 
+and ranking logic so that whatever players 
+are truly closest to each record according 
+to the MLB Stats API are the ones that 
+appear — automatically and dynamically 
+for all 9 categories now and in the future.
+
+Keep all other pages exactly as they are.

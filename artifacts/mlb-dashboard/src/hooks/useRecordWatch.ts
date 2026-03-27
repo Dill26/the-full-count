@@ -222,23 +222,37 @@ export function useRecordWatch() {
         team?: { name: string };
       };
 
-      // Fetch all-time career leaders and this season's leaders in parallel.
+      // The career all-time leaders API caps at exactly 100 entries regardless of
+      // the limit parameter. For categories like RBI and Hits, ZERO active players
+      // appear in the top 100 — they all fall below the cutoff threshold.
+      // We therefore use TWO discovery seasons for the missingIds path:
+      //   • prevSeason (season-1): the most recently COMPLETED season — has
+      //     comprehensive data for all players who appeared that year.
+      //   • currSeason (season): the ongoing season — may be sparse early on
+      //     but catches any players who are new in the current year.
+      // Using only the current season's leaders causes active players to vanish
+      // in the first weeks of a new season when very few games have been played.
       //
       // KEY FACT: The MLB Stats API career endpoint (statType=career, leaderGameTypes=R)
-      // returns REGULAR-SEASON-ONLY career totals inclusive of the most recently
-      // completed season. These values are authoritative — do NOT add season stats
-      // on top (doing so causes double-counting).
-      const [careerRes, seasonRes] = await Promise.all([
+      // returns REGULAR-SEASON-ONLY career totals. The people API with
+      // type=[career],gameType=R also returns regular season only. Do NOT add
+      // season stats on top — doing so causes double-counting.
+      const prevSeason = season - 1;
+      const [careerRes, prevSeasonRes, currSeasonRes] = await Promise.all([
         fetch(
           `https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=${cfg.careerLeaderCategory}&leaderGameTypes=R&statGroup=${cfg.statGroup}&statType=career&sportId=1&limit=500`
+        ),
+        fetch(
+          `https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=${cfg.seasonLeaderCategory}&season=${prevSeason}&sportId=1&limit=300&statGroup=${cfg.statGroup}&leaderGameTypes=R`
         ),
         fetch(
           `https://statsapi.mlb.com/api/v1/stats/leaders?leaderCategories=${cfg.seasonLeaderCategory}&season=${season}&sportId=1&limit=300&statGroup=${cfg.statGroup}&leaderGameTypes=R`
         ),
       ]);
-      const [careerData, seasonData] = await Promise.all([
+      const [careerData, prevSeasonData, currSeasonData] = await Promise.all([
         careerRes.json(),
-        seasonRes.json(),
+        prevSeasonRes.json(),
+        currSeasonRes.json(),
       ]);
 
       const careerEntries: LeaderEntry[] = careerData.leagueLeaders?.[0]?.leaders ?? [];
@@ -277,44 +291,59 @@ export function useRecordWatch() {
         return sortedCareerValues.filter((v) => v > val).length + 1;
       }
 
-      // Find active players from the season leaders who are not in the career list.
-      // These are players whose career total falls below the API's top-N cutoff.
-      const seasonLeaders: LeaderEntry[] = seasonData.leagueLeaders?.[0]?.leaders ?? [];
-      const missingIds: number[] = [];
+      // Union both previous and current season leaders to build the most
+      // comprehensive possible set of candidates for the missingIds fetch.
+      // Previous season gives full-season coverage; current season adds
+      // any players new to this year. Current-season team names take priority.
       const seasonTeamMap = new Map<number, string>();
+      const prevLeaders: LeaderEntry[] = prevSeasonData.leagueLeaders?.[0]?.leaders ?? [];
+      const currLeaders: LeaderEntry[] = currSeasonData.leagueLeaders?.[0]?.leaders ?? [];
 
-      seasonLeaders.forEach((l) => {
-        const id = l.person?.id;
-        if (!id) return;
-        seasonTeamMap.set(id, l.team?.name ?? "");
-        if (!careerMap.has(id)) missingIds.push(id);
+      prevLeaders.forEach((l) => {
+        if (l.person?.id) seasonTeamMap.set(l.person.id, l.team?.name ?? "");
+      });
+      currLeaders.forEach((l) => {
+        if (l.person?.id) seasonTeamMap.set(l.person.id, l.team?.name ?? "");
       });
 
-      // For players not in the top-N career list, fetch their career totals.
-      //
-      // IMPORTANT: type=[career] already returns complete RS career totals.
-      // Do NOT add season stats on top.
+      const missingIdsSet = new Set<number>();
+      for (const l of [...prevLeaders, ...currLeaders]) {
+        const id = l.person?.id;
+        if (id && !careerMap.has(id)) missingIdsSet.add(id);
+      }
+      const missingIds = Array.from(missingIdsSet);
+
+      // For players not in the top-N career list, fetch their full career totals.
+      // We also hydrate currentTeam so that team names reflect the current season
+      // even if a player was discovered via the previous season's leaders.
       //
       // For fielding stats (e.g. errors), the people endpoint returns one split
       // per defensive position. Sum across all splits to get the career total.
       type PersonPayload = {
         id: number;
         fullName: string;
+        currentTeam?: { name: string };
         stats?: { splits?: { stat?: Record<string, unknown> }[] }[];
       };
 
       if (missingIds.length > 0) {
         const BATCH = 50;
-        for (let i = 0; i < missingIds.length; i += BATCH) {
-          const chunk = missingIds.slice(i, i + BATCH);
-          const careerBatch = await fetch(
-            `https://statsapi.mlb.com/api/v1/people?personIds=${chunk.join(",")}&hydrate=stats(group=%5B${cfg.statGroup}%5D,type=%5Bcareer%5D,gameType=R)`
-          ).then((r) => r.json());
+        const batches = Array.from(
+          { length: Math.ceil(missingIds.length / BATCH) },
+          (_, i) => missingIds.slice(i * BATCH, (i + 1) * BATCH)
+        );
+        const batchResults = await Promise.all(
+          batches.map((chunk) =>
+            fetch(
+              `https://statsapi.mlb.com/api/v1/people?personIds=${chunk.join(",")}&hydrate=stats(group=%5B${cfg.statGroup}%5D,type=%5Bcareer%5D,gameType=R),currentTeam`
+            ).then((r) => r.json())
+          )
+        );
 
-          (careerBatch.people ?? []).forEach((p: PersonPayload) => {
+        for (const batchData of batchResults) {
+          (batchData.people ?? []).forEach((p: PersonPayload) => {
             let careerTotal: number;
             if (cfg.statGroup === "fielding") {
-              // Fielding career stats are split by position — sum across all positions
               careerTotal = (p.stats?.[0]?.splits ?? []).reduce(
                 (sum: number, split: { stat?: Record<string, unknown> }) =>
                   sum + Number(split.stat?.[cfg.statKey] ?? 0),
@@ -326,11 +355,13 @@ export function useRecordWatch() {
             }
 
             if (careerTotal >= cfg.minActiveThreshold) {
+              const teamName =
+                p.currentTeam?.name ?? seasonTeamMap.get(p.id) ?? "";
               careerMap.set(p.id, {
                 careerValue: careerTotal,
                 allTimeRank: estimateRank(careerTotal),
                 playerName: cleanName(p.fullName),
-                teamName: seasonTeamMap.get(p.id) ?? "",
+                teamName,
                 exact: false,
               });
             }
@@ -351,20 +382,40 @@ export function useRecordWatch() {
         })
       );
 
-      // Top 2 retired legends by rank
-      const top2Retired = allPlayers
+      // Sort helpers
+      const sortedRetired = allPlayers
         .filter((p) => !p.isActive)
-        .sort((a, b) => a.allTimeRank - b.allTimeRank)
-        .slice(0, 2);
+        .sort((a, b) => a.allTimeRank - b.allTimeRank);
 
-      // Top 3 active chasers by career total
       const top3Active = allPlayers
         .filter((p) => p.isActive && p.careerValue >= cfg.minActiveThreshold)
         .sort((a, b) => b.careerValue - a.careerValue)
         .slice(0, 3);
 
+      // Build the retired portion of the display:
+      //   • Top 2 legends (highest all-time rank among retired players)
+      //   • Gatekeeper: the retired player at the rank immediately above the
+      //     best active chaser. This fills the visual gap between the legends
+      //     and the active players (e.g., Career Wins shows Jim Palmer #35
+      //     between Walter Johnson #2 and Verlander #36).
+      const legends = sortedRetired.slice(0, 2);
+      let displayRetired = legends;
+
+      if (top3Active.length > 0) {
+        const bestActiveRank = top3Active[0].allTimeRank;
+        const gatekeeper = sortedRetired
+          .filter((p) => p.allTimeRank < bestActiveRank)
+          .at(-1);
+        if (gatekeeper) {
+          const legendIds = new Set(legends.map((p) => p.playerId));
+          if (!legendIds.has(gatekeeper.playerId)) {
+            displayRetired = [...legends, gatekeeper];
+          }
+        }
+      }
+
       // Merge and sort by rank
-      const display = [...top2Retired, ...top3Active].sort(
+      const display = [...displayRetired, ...top3Active].sort(
         (a, b) => a.allTimeRank - b.allTimeRank
       );
 
