@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { usePlayerSearch } from "@/hooks/usePlayerSearch";
+import { CareerTrajectory } from "@/components/CareerTrajectory";
 
 const CARD: React.CSSProperties = {
   backgroundColor: "var(--t-card)",
@@ -233,6 +234,11 @@ export default function MyPlayer() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Career trajectory chart — below the stat card */}
+      {!loadingStats && selectedPlayer && (
+        <CareerTrajectory key={selectedPlayer.id} player={selectedPlayer} />
       )}
     </div>
   );
