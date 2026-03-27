@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { usePlayerSearch } from "@/hooks/usePlayerSearch";
 import { CareerTrajectory } from "@/components/CareerTrajectory";
 
@@ -16,11 +16,17 @@ const LABEL: React.CSSProperties = {
   fontWeight: 600,
 };
 
-export default function MyPlayer() {
+interface MyPlayerProps {
+  initialPlayer?: string | null;
+  onPlayerConsumed?: () => void;
+}
+
+export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerProps) {
   const {
     query,
     setQuery,
     suggestions,
+    allPlayers,
     selectedPlayer,
     loadingStats,
     statsError,
@@ -31,6 +37,21 @@ export default function MyPlayer() {
 
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoSelectedRef = useRef(false);
+
+  // Auto-select player when navigated from League Trends.
+  // allPlayers loads asynchronously, so we watch it and fire once it's ready.
+  useEffect(() => {
+    if (!initialPlayer || autoSelectedRef.current || allPlayers.length === 0) return;
+    const q = initialPlayer.toLowerCase();
+    const match = allPlayers.find((p) => p.fullName.toLowerCase() === q);
+    if (match) {
+      autoSelectedRef.current = true;
+      selectPlayer(match);
+      onPlayerConsumed?.();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPlayer, allPlayers]);
 
   const isTwoWay = selectedPlayer?.hittingStats && selectedPlayer?.pitchingStats;
 

@@ -188,6 +188,7 @@ export function usePlayerSearch() {
     query,
     setQuery,
     suggestions,
+    allPlayers,
     selectedPlayer,
     loadingStats,
     statsError,

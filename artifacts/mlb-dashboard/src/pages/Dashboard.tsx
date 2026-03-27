@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
 import { useTeamStats, type TeamStats } from "@/hooks/useTeamStats";
 import { MLB_TEAMS } from "@/lib/teams";
@@ -21,7 +21,12 @@ const S = {
   divider: { borderBottom: "0.5px solid var(--t-divider)" } as React.CSSProperties,
 };
 
-export default function Dashboard() {
+interface DashboardProps {
+  initialTeam?: string | null;
+  onTeamConsumed?: () => void;
+}
+
+export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -50,6 +55,17 @@ export default function Dashboard() {
     setOpen(false);
     setTimeout(() => inputRef.current?.focus(), 0);
   }
+
+  // Auto-select team when navigated from League Trends
+  useEffect(() => {
+    if (!initialTeam) return;
+    const team = MLB_TEAMS.find(
+      (t) => t.name.toLowerCase() === initialTeam.toLowerCase()
+    );
+    if (team) pickTeam(team.id, team.name);
+    onTeamConsumed?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="max-w-3xl mx-auto">

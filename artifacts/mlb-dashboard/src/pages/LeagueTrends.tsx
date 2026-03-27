@@ -15,7 +15,12 @@ const LABEL: React.CSSProperties = {
   fontWeight: 600,
 };
 
-export default function LeagueTrends() {
+interface LeagueTrendsProps {
+  onTeamClick?: (teamName: string) => void;
+  onPlayerClick?: (playerName: string) => void;
+}
+
+export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrendsProps) {
   const { data, loading, error } = useLeagueTrends();
 
   if (loading) {
@@ -45,14 +50,14 @@ export default function LeagueTrends() {
         <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
           Who's Hot
         </h2>
-        <TeamTable teams={data.hottestTeams} label="Hottest Teams" recordColor="var(--t-win)" />
+        <TeamTable teams={data.hottestTeams} label="Hottest Teams" recordColor="var(--t-win)" onTeamClick={onTeamClick} />
         <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>
           League Leaders
         </p>
         <div className="grid grid-cols-3 gap-2">
-          <StatCard title="HR Leaders" players={data.hrLeaders} />
-          <StatCard title="AVG Leaders" players={data.avgLeaders} />
-          <StatCard title="ERA Leaders" players={data.eraLeaders} />
+          <StatCard title="HR Leaders" players={data.hrLeaders} onPlayerClick={onPlayerClick} />
+          <StatCard title="AVG Leaders" players={data.avgLeaders} onPlayerClick={onPlayerClick} />
+          <StatCard title="ERA Leaders" players={data.eraLeaders} onPlayerClick={onPlayerClick} />
         </div>
       </div>
 
@@ -61,14 +66,14 @@ export default function LeagueTrends() {
         <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
           Who's Cold
         </h2>
-        <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" />
+        <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" onTeamClick={onTeamClick} />
         <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>
           League Losers
         </p>
         <div className="grid grid-cols-3 gap-2">
-          <StatCard title="HR Laggards" players={data.hrLaggards} />
-          <StatCard title="AVG Laggards" players={data.avgLaggards} />
-          <StatCard title="ERA Laggards" players={data.eraLaggards} />
+          <StatCard title="HR Laggards" players={data.hrLaggards} onPlayerClick={onPlayerClick} />
+          <StatCard title="AVG Laggards" players={data.avgLaggards} onPlayerClick={onPlayerClick} />
+          <StatCard title="ERA Laggards" players={data.eraLaggards} onPlayerClick={onPlayerClick} />
         </div>
       </div>
     </div>
@@ -79,10 +84,12 @@ function TeamTable({
   teams,
   label,
   recordColor,
+  onTeamClick,
 }: {
   teams: TeamL10[];
   label: string;
   recordColor: string;
+  onTeamClick?: (teamName: string) => void;
 }) {
   return (
     <div style={CARD}>
@@ -100,7 +107,13 @@ function TeamTable({
               <span className="text-xs w-4 shrink-0" style={{ color: "var(--t-rank-muted)" }}>
                 {i + 1}
               </span>
-              <span className="text-sm font-medium truncate" style={{ color: "var(--t-primary)" }}>
+              <span
+                className="text-sm font-medium truncate"
+                style={{ color: "var(--t-primary)", transition: "color 0.12s", cursor: onTeamClick ? "pointer" : "default" }}
+                onClick={() => onTeamClick?.(team.teamName)}
+                onMouseEnter={(e) => { if (onTeamClick) e.currentTarget.style.color = "#8a6a2e"; }}
+                onMouseLeave={(e) => { if (onTeamClick) e.currentTarget.style.color = "var(--t-primary)"; }}
+              >
                 {team.teamName}
               </span>
             </div>
@@ -117,10 +130,12 @@ function TeamTable({
 function StatCard({
   title,
   players,
+  onPlayerClick,
 }: {
   title: string;
   players: PlayerStat[];
   valueLabel?: string;
+  onPlayerClick?: (playerName: string) => void;
 }) {
   return (
     <div style={CARD} className="flex flex-col">
@@ -138,7 +153,15 @@ function StatCard({
               <div className="min-w-0 flex-1">
                 <p
                   className="font-medium leading-tight"
-                  style={{ fontSize: "10px", color: "var(--t-primary)" }}
+                  style={{
+                    fontSize: "10px",
+                    color: "var(--t-primary)",
+                    transition: "color 0.12s",
+                    cursor: onPlayerClick ? "pointer" : "default",
+                  }}
+                  onClick={() => onPlayerClick?.(player.playerName)}
+                  onMouseEnter={(e) => { if (onPlayerClick) e.currentTarget.style.color = "#8a6a2e"; }}
+                  onMouseLeave={(e) => { if (onPlayerClick) e.currentTarget.style.color = "var(--t-primary)"; }}
                 >
                   {player.playerName}
                 </p>

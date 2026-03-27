@@ -18,10 +18,21 @@ const TABS: { id: Tab; label: string }[] = [
 
 function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>("team");
+  const [pendingTeam, setPendingTeam] = useState<string | null>(null);
+  const [pendingPlayer, setPendingPlayer] = useState<string | null>(null);
+
+  function navigateToTeam(teamName: string) {
+    setPendingTeam(teamName);
+    setActiveTab("team");
+  }
+
+  function navigateToPlayer(playerName: string) {
+    setPendingPlayer(playerName);
+    setActiveTab("player");
+  }
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "var(--t-bg)", color: "var(--t-primary)" }}>
-      {/* Nav bar */}
       <header
         className="sticky top-0 z-10"
         style={{
@@ -30,7 +41,6 @@ function AppShell() {
         }}
       >
         <div className="max-w-5xl mx-auto px-6 pt-5 pb-0">
-          {/* Logo */}
           <div className="flex items-center gap-2 mb-4">
             <svg
               className="w-7 h-7"
@@ -51,7 +61,6 @@ function AppShell() {
             </h1>
           </div>
 
-          {/* Tabs */}
           <nav className="flex gap-1">
             {TABS.map((tab) => (
               <button
@@ -72,9 +81,24 @@ function AppShell() {
       </header>
 
       <main className="px-6 py-10">
-        {activeTab === "league" && <LeagueTrends />}
-        {activeTab === "team" && <Dashboard />}
-        {activeTab === "player" && <MyPlayer />}
+        {activeTab === "league" && (
+          <LeagueTrends
+            onTeamClick={navigateToTeam}
+            onPlayerClick={navigateToPlayer}
+          />
+        )}
+        {activeTab === "team" && (
+          <Dashboard
+            initialTeam={pendingTeam}
+            onTeamConsumed={() => setPendingTeam(null)}
+          />
+        )}
+        {activeTab === "player" && (
+          <MyPlayer
+            initialPlayer={pendingPlayer}
+            onPlayerConsumed={() => setPendingPlayer(null)}
+          />
+        )}
         {activeTab === "records" && <RecordWatch />}
       </main>
     </div>
