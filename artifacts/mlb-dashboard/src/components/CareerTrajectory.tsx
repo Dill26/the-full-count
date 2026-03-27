@@ -297,6 +297,24 @@ export function CareerTrajectory({ player }: Props) {
           ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
           ctx.restore();
         }
+
+        // Vertical solid lines at each team transition
+        for (let i = 0; i < teamEras.length - 1; i++) {
+          const era = teamEras[i];
+          const transitionX =
+            (xScale.getPixelForValue(era.endIdx) +
+              xScale.getPixelForValue(era.endIdx + 1)) /
+            2;
+          ctx.save();
+          ctx.strokeStyle = "rgba(28,20,16,0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(transitionX, chartArea.top);
+          ctx.lineTo(transitionX, chartArea.bottom);
+          ctx.stroke();
+          ctx.restore();
+        }
       },
     } as Parameters<typeof Line>[0]["plugins"] extends (infer P)[] ? P : never;
   }, [chartData]);
