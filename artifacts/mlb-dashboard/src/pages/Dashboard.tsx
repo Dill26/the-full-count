@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
+import { useTeamStats, type TeamStats } from "@/hooks/useTeamStats";
 import { MLB_TEAMS } from "@/lib/teams";
 
 const S = {
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { games, loading, error } = useMLBGames(selectedTeamId);
+  const { stats, loading: statsLoading } = useTeamStats(selectedTeamId);
 
   const selectedTeam = MLB_TEAMS.find((t) => t.id === selectedTeamId);
 
@@ -126,6 +128,11 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Stats Banner */}
+      {selectedTeamId && (
+        <StatsBanner stats={stats} loading={statsLoading} />
+      )}
+
       {/* Empty state */}
       {!selectedTeamId && (
         <div className="text-center py-20" style={S.secondary}>
@@ -182,6 +189,102 @@ export default function Dashboard() {
           <RecordSummary games={games} teamId={selectedTeamId!} />
         </div>
       )}
+    </div>
+  );
+}
+
+function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boolean }) {
+  const shimmer = {
+    backgroundColor: "rgba(28,20,16,0.06)",
+    borderRadius: "4px",
+    height: "24px",
+    width: "52px",
+  } as React.CSSProperties;
+
+  const items: { label: string; value: () => React.ReactNode }[] = [
+    {
+      label: "RECORD",
+      value: () =>
+        stats?.wins != null && stats?.losses != null
+          ? `${stats.wins}-${stats.losses}`
+          : "—",
+    },
+    {
+      label: "TEAM AVG",
+      value: () => (stats?.avg != null ? stats.avg : "—"),
+    },
+    {
+      label: "TEAM HR",
+      value: () => (stats?.homeRuns != null ? stats.homeRuns.toLocaleString() : "—"),
+    },
+    {
+      label: "TEAM ERA",
+      value: () => (stats?.era != null ? stats.era : "—"),
+    },
+    {
+      label: "TEAM K'S",
+      value: () =>
+        stats?.strikeOuts != null ? stats.strikeOuts.toLocaleString() : "—",
+    },
+    {
+      label: "RUN DIFF",
+      value: () => {
+        if (stats?.runDifferential == null) return "—";
+        const rd = stats.runDifferential;
+        const color =
+          rd > 0
+            ? "var(--t-win)"
+            : rd < 0
+            ? "rgba(28,20,16,0.35)"
+            : "var(--t-secondary)";
+        const label = rd > 0 ? `+${rd}` : `${rd}`;
+        return <span style={{ color }}>{label}</span>;
+      },
+    },
+  ];
+
+  return (
+    <div className="mb-6">
+      <div
+        className="grid gap-2"
+        style={{ gridTemplateColumns: "repeat(6, 1fr)" }}
+      >
+        {items.map(({ label, value }) => (
+          <div
+            key={label}
+            className="flex flex-col items-center justify-center px-2 py-3 text-center"
+            style={{
+              backgroundColor: "var(--t-card)",
+              border: "1px solid var(--t-card-border)",
+              borderRadius: "8px",
+            }}
+          >
+            <span
+              style={{
+                color: "var(--t-label)",
+                fontSize: "9px",
+                letterSpacing: "0.09em",
+                textTransform: "uppercase",
+                fontWeight: 600,
+                marginBottom: "6px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {label}
+            </span>
+            {loading ? (
+              <div style={shimmer} />
+            ) : (
+              <span
+                className="text-base font-bold tabular-nums"
+                style={{ color: "var(--t-primary)" }}
+              >
+                {value()}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
