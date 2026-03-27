@@ -36,8 +36,9 @@ export function useMLBGames(teamId: number | null) {
         const startDate = new Date();
         startDate.setDate(endDate.getDate() - 400);
 
-        // No gameType filter — returns all types (regular season, postseason, spring training)
-        const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&startDate=${fmt(startDate)}&endDate=${fmt(endDate)}`;
+        // gameTypes=R,F,D,L,W includes regular season + all playoff rounds,
+        // but excludes spring training (S) and exhibition (E) games.
+        const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&startDate=${fmt(startDate)}&endDate=${fmt(endDate)}&gameTypes=R,F,D,L,W`;
 
         const res = await fetch(url);
         if (!res.ok) throw new Error(`API error: ${res.status}`);
