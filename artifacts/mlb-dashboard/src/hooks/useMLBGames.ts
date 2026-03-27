@@ -30,15 +30,24 @@ export function useMLBGames(teamId: number | null) {
       try {
         const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
-        // Look back up to 400 days to capture the most recent season
-        // regardless of current date (handles off-season, spring training, etc.)
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setDate(endDate.getDate() - 400);
+        // Determine the current MLB season year using the same March 20 cutoff
+        // used by the rest of the app: before March 20 = prior year, else current year.
+        const now = new Date();
+        const month = now.getMonth();
+        const day = now.getDate();
+        const season =
+          month < 2 || (month === 2 && day < 20)
+            ? now.getFullYear() - 1
+            : now.getFullYear();
 
-        // gameTypes=R,F,D,L,W includes regular season + all playoff rounds,
-        // but excludes spring training (S) and exhibition (E) games.
-        const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&startDate=${fmt(startDate)}&endDate=${fmt(endDate)}&gameTypes=R,F,D,L,W`;
+        // Scope the window strictly to the current season so no prior-season
+        // or spring training games bleed through.
+        const startDate = `${season}-01-01`;
+        const endDate = fmt(now);
+
+        // gameTypes=R,F,D,L,W: regular season + all playoff rounds,
+        // excludes spring training (S) and exhibition (E).
+        const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&startDate=${startDate}&endDate=${endDate}&gameTypes=R,F,D,L,W`;
 
         const res = await fetch(url);
         if (!res.ok) throw new Error(`API error: ${res.status}`);
