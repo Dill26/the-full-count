@@ -339,7 +339,6 @@ export function CareerTrajectory({ player }: Props) {
         // Get the x pixel for a given data-point index.
         // Prefer the actual rendered element position; fall back to scale math.
         const getX = (idx: number): number => {
-          // Try dataset 0 first (main line), then dataset 1 (dashed projection)
           for (let d = 0; d < chart.data.datasets.length; d++) {
             const el = chart.getDatasetMeta(d).data[idx];
             if (el && typeof el.x === "number" && isFinite(el.x)) return el.x;
@@ -349,21 +348,25 @@ export function CareerTrajectory({ player }: Props) {
 
         const n = teamEras.length;
 
-        cachedEraRects = teamEras.map((era, i) => {
-          const x1 =
-            i === 0
-              ? chartArea.left
-              : (getX(teamEras[i - 1].endIdx) + getX(era.startIdx)) / 2;
-          const x2 =
-            i === n - 1
-              ? chartArea.right
-              : (getX(era.endIdx) + getX(teamEras[i + 1].startIdx)) / 2;
-          return { color: era.color, x1, x2 };
-        });
+        // Build the transition boundaries as a single shared array so each
+        // boundary value is used verbatim as both the right edge of one rect
+        // and the left edge of the next — eliminating any floating-point gap.
+        const boundaries: number[] = [chartArea.left];
+        for (let i = 0; i < n - 1; i++) {
+          boundaries.push(
+            (getX(teamEras[i].endIdx) + getX(teamEras[i + 1].startIdx)) / 2
+          );
+        }
+        boundaries.push(chartArea.right);
 
-        cachedTransitionXs = teamEras.slice(0, -1).map((era, i) =>
-          (getX(era.endIdx) + getX(teamEras[i + 1].startIdx)) / 2
-        );
+        cachedEraRects = teamEras.map((era, i) => ({
+          color: era.color,
+          x1: boundaries[i],
+          x2: boundaries[i + 1],
+        }));
+
+        // Transition lines sit on the shared boundary points (skip first/last)
+        cachedTransitionXs = boundaries.slice(1, -1);
       },
 
       beforeDatasetsDraw(chart: ChartJS<"line">) {
