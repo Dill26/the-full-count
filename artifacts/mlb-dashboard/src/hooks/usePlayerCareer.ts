@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 
 export interface HitYear {
   season: string;
+  teamId: number;
+  teamName: string;
   homeRuns: number;
   avg: number;
   rbi: number;
@@ -14,6 +16,8 @@ export interface HitYear {
 
 export interface PitchYear {
   season: string;
+  teamId: number;
+  teamName: string;
   era: number;
   strikeOuts: number;
   whip: number;
@@ -76,66 +80,112 @@ export function usePlayerCareer(playerId: number | null) {
           pitchRes.json(),
         ]);
 
-        // Group hitting splits by season, aggregating multi-team seasons
+        // Track which team had the most games per season (for traded players)
+        const hitTeamGP = new Map<string, Map<number, { id: number; name: string; gp: number }>>();
         const hitMap = new Map<string, HitYear>();
+
         for (const split of hitData.stats?.[0]?.splits ?? []) {
           const yr = split.season as string;
           if (!yr) continue;
           const s = split.stat ?? {};
-          const existing = hitMap.get(yr);
-          if (existing) {
-            existing.homeRuns += s.homeRuns ?? 0;
-            existing.rbi += s.rbi ?? 0;
-            existing.gamesPlayed += s.gamesPlayed ?? 0;
-            existing.hits += s.hits ?? 0;
-            existing.atBats += s.atBats ?? 0;
+          const teamId: number = split.team?.id ?? 0;
+          const teamName: string = split.team?.name ?? "";
+          const gp: number = s.gamesPlayed ?? 0;
+
+          // Team tracking
+          if (!hitTeamGP.has(yr)) hitTeamGP.set(yr, new Map());
+          const tmap = hitTeamGP.get(yr)!;
+          const existing = tmap.get(teamId);
+          tmap.set(teamId, existing
+            ? { ...existing, gp: existing.gp + gp }
+            : { id: teamId, name: teamName, gp }
+          );
+
+          // Stat aggregation
+          const hy = hitMap.get(yr);
+          if (hy) {
+            hy.homeRuns += s.homeRuns ?? 0;
+            hy.rbi += s.rbi ?? 0;
+            hy.gamesPlayed += gp;
+            hy.hits += s.hits ?? 0;
+            hy.atBats += s.atBats ?? 0;
           } else {
             hitMap.set(yr, {
               season: yr,
+              teamId,
+              teamName,
               homeRuns: s.homeRuns ?? 0,
               avg: parseRate(s.avg),
               rbi: s.rbi ?? 0,
               obp: parseRate(s.obp),
               slg: parseRate(s.slg),
-              gamesPlayed: s.gamesPlayed ?? 0,
+              gamesPlayed: gp,
               hits: s.hits ?? 0,
               atBats: s.atBats ?? 0,
             });
           }
         }
-        // Recalculate avg from aggregated hits/AB for multi-team seasons
-        for (const hy of hitMap.values()) {
+
+        // Assign primary team (most games) and recalculate AVG
+        for (const [yr, hy] of hitMap.entries()) {
+          const tmap = hitTeamGP.get(yr);
+          if (tmap) {
+            let best = { id: hy.teamId, name: hy.teamName, gp: 0 };
+            for (const t of tmap.values()) {
+              if (t.gp > best.gp) best = t;
+            }
+            hy.teamId = best.id;
+            hy.teamName = best.name;
+          }
           if (hy.atBats > 0) {
             hy.avg = Math.round((hy.hits / hy.atBats) * 1000) / 1000;
           }
         }
 
-        // Group pitching splits by season
+        // --- Pitching ---
+        const pitchTeamGP = new Map<string, Map<number, { id: number; name: string; gp: number }>>();
         const pitchMap = new Map<string, PitchYear>();
+
         for (const split of pitchData.stats?.[0]?.splits ?? []) {
           const yr = split.season as string;
           if (!yr) continue;
           const s = split.stat ?? {};
+          const teamId: number = split.team?.id ?? 0;
+          const teamName: string = split.team?.name ?? "";
+          const gp: number = s.gamesPlayed ?? 0;
           const ipDecimal = parseIP(s.inningsPitched);
-          const existing = pitchMap.get(yr);
-          if (existing) {
-            existing.strikeOuts += s.strikeOuts ?? 0;
-            existing.wins += s.wins ?? 0;
-            existing.inningsPitched += ipDecimal;
-            existing.gamesPlayed += s.gamesPlayed ?? 0;
-            existing.gamesStarted += s.gamesStarted ?? 0;
-            existing.earnedRuns += s.earnedRuns ?? 0;
-            existing.totalOuts += Math.round(ipDecimal * 3);
-            existing.walksAndHits += (s.baseOnBalls ?? 0) + (s.hits ?? 0);
+
+          // Team tracking
+          if (!pitchTeamGP.has(yr)) pitchTeamGP.set(yr, new Map());
+          const tmap = pitchTeamGP.get(yr)!;
+          const existing = tmap.get(teamId);
+          tmap.set(teamId, existing
+            ? { ...existing, gp: existing.gp + gp }
+            : { id: teamId, name: teamName, gp }
+          );
+
+          // Stat aggregation
+          const py = pitchMap.get(yr);
+          if (py) {
+            py.strikeOuts += s.strikeOuts ?? 0;
+            py.wins += s.wins ?? 0;
+            py.inningsPitched += ipDecimal;
+            py.gamesPlayed += gp;
+            py.gamesStarted += s.gamesStarted ?? 0;
+            py.earnedRuns += s.earnedRuns ?? 0;
+            py.totalOuts += Math.round(ipDecimal * 3);
+            py.walksAndHits += (s.baseOnBalls ?? 0) + (s.hits ?? 0);
           } else {
             pitchMap.set(yr, {
               season: yr,
+              teamId,
+              teamName,
               era: parseRate(s.era),
               strikeOuts: s.strikeOuts ?? 0,
               whip: parseRate(s.whip),
               wins: s.wins ?? 0,
               inningsPitched: ipDecimal,
-              gamesPlayed: s.gamesPlayed ?? 0,
+              gamesPlayed: gp,
               gamesStarted: s.gamesStarted ?? 0,
               earnedRuns: s.earnedRuns ?? 0,
               totalOuts: Math.round(ipDecimal * 3),
@@ -143,8 +193,18 @@ export function usePlayerCareer(playerId: number | null) {
             });
           }
         }
-        // Recalculate ERA and WHIP from aggregated data
-        for (const py of pitchMap.values()) {
+
+        // Assign primary team and recalculate ERA/WHIP
+        for (const [yr, py] of pitchMap.entries()) {
+          const tmap = pitchTeamGP.get(yr);
+          if (tmap) {
+            let best = { id: py.teamId, name: py.teamName, gp: 0 };
+            for (const t of tmap.values()) {
+              if (t.gp > best.gp) best = t;
+            }
+            py.teamId = best.id;
+            py.teamName = best.name;
+          }
           if (py.totalOuts > 0) {
             py.era = Math.round((py.earnedRuns / (py.totalOuts / 3)) * 9 * 100) / 100;
             py.whip = Math.round((py.walksAndHits / (py.totalOuts / 3)) * 100) / 100;
