@@ -192,7 +192,7 @@ export function CareerTrajectory({ player }: Props) {
     // Per-point colors based on team
     const pointColors = historical.map((y) => TEAM_COLORS[y.teamId] ?? GOLD);
 
-    // Build team eras (consecutive same-team runs)
+    // Build team eras (consecutive same-team runs) from historical seasons
     const teamEras: TeamEra[] = [];
     let currentEra: TeamEra | null = null;
     historical.forEach((y, i) => {
@@ -205,6 +205,31 @@ export function CareerTrajectory({ player }: Props) {
         currentEra.seasons.push(y.season);
       }
     });
+
+    // Extend eras to include 2026 so shading, legend, and dot all reflect current team
+    const idx2026 = labels.length - 1;
+    if (current2026 && current2026.teamId) {
+      const color2026 = TEAM_COLORS[current2026.teamId] ?? GOLD;
+      const lastEra = teamEras[teamEras.length - 1];
+      if (lastEra && lastEra.teamId === current2026.teamId) {
+        lastEra.endIdx = idx2026;
+        lastEra.seasons.push("2026");
+      } else {
+        teamEras.push({
+          teamId: current2026.teamId,
+          teamName: current2026.teamName,
+          color: color2026,
+          startIdx: idx2026,
+          endIdx: idx2026,
+          seasons: ["2026"],
+        });
+      }
+    }
+
+    // 2026 dot color for the dashed projected point
+    const team2026Color = current2026?.teamId
+      ? (TEAM_COLORS[current2026.teamId] ?? GOLD_MUTED)
+      : GOLD_MUTED;
 
     // Unique teams for legend (aggregate seasons across multiple stints)
     const uniqueTeams: { teamId: number; teamName: string; color: string; seasons: string[] }[] = [];
@@ -258,6 +283,7 @@ export function CareerTrajectory({ player }: Props) {
       teamEras,
       uniqueTeams,
       historical,
+      team2026Color,
     };
   }, [career, activeToggle, isHitToggle]);
 
@@ -265,7 +291,7 @@ export function CareerTrajectory({ player }: Props) {
   const bgPlugin = useMemo(() => {
     if (!chartData) return null;
     const { teamEras, labels } = chartData;
-    const lastHistIdx = labels.length - 2; // last pre-2026 index
+    const lastLabelIdx = labels.length - 1; // "2026" label index
 
     return {
       id: "teamBackground",
@@ -282,12 +308,10 @@ export function CareerTrajectory({ player }: Props) {
               : (xScale.getPixelForValue(era.startIdx - 1) +
                   xScale.getPixelForValue(era.startIdx)) /
                 2;
-          // Right boundary — stop at midpoint between last historical and 2026
+          // Right boundary — extend to chart edge if era reaches the 2026 label
           const x2 =
-            era.endIdx >= lastHistIdx
-              ? (xScale.getPixelForValue(lastHistIdx) +
-                  xScale.getPixelForValue(lastHistIdx + 1)) /
-                2
+            era.endIdx >= lastLabelIdx
+              ? chartArea.right
               : (xScale.getPixelForValue(era.endIdx) +
                   xScale.getPixelForValue(era.endIdx + 1)) /
                 2;
@@ -466,8 +490,8 @@ export function CareerTrajectory({ player }: Props) {
                         i === chartData.dashedData.length - 1 && v !== null ? 6 : 0
                       ),
                       pointBackgroundColor: "transparent",
-                      pointBorderColor: GOLD_MUTED,
-                      pointBorderWidth: 2,
+                      pointBorderColor: chartData.team2026Color,
+                      pointBorderWidth: 2.5,
                       spanGaps: false,
                       order: 2,
                     },
