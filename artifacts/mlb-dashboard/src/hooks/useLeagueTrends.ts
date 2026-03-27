@@ -27,8 +27,14 @@ export interface LeagueTrendsData {
 
 function getMostRecentSeason(): number {
   const now = new Date();
-  // Regular season starts in late March/April; before that, use prior year
-  return now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear();
+  const month = now.getMonth(); // 0-indexed: 0=Jan, 2=Mar
+  const day = now.getDate();
+  // Switch to the new season year on March 20. MLB Opening Day has never
+  // fallen before March 20 in the modern era, so this is a safe cutoff.
+  if (month < 2 || (month === 2 && day < 20)) {
+    return now.getFullYear() - 1;
+  }
+  return now.getFullYear();
 }
 
 async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; coldest: TeamL10[] }> {
