@@ -44,12 +44,12 @@ const TEAM_COLORS: Record<number, string> = {
   146: "#00A3E0", // Miami Marlins
   158: "#FFC52F", // Milwaukee Brewers
   142: "#002B5C", // Minnesota Twins
-  121: "#002D72", // New York Mets
+  121: "#FF5910", // New York Mets (orange — clearly distinct from Yankees navy)
   147: "#003087", // New York Yankees
   133: "#003831", // Oakland Athletics
   143: "#E81828", // Philadelphia Phillies
   134: "#FDB827", // Pittsburgh Pirates
-  135: "#2F241D", // San Diego Padres
+  135: "#7F411C", // San Diego Padres (warmer brown, readable against cream)
   137: "#FD5A1E", // San Francisco Giants
   136: "#0C2C56", // Seattle Mariners
   138: "#C41E3A", // St. Louis Cardinals
@@ -216,13 +216,6 @@ export function CareerTrajectory({ player }: Props) {
 
     const careerAvg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
 
-    const isLowerBetter = activeToggle === "ERA" || activeToggle === "WHIP";
-    const careerHighIdx = vals.reduce(
-      (best, v, i) =>
-        isLowerBetter ? (v < vals[best] && vals[best] > 0 ? i : best) : v > vals[best] ? i : best,
-      0
-    );
-
     // Per-point colors based on team
     const pointColors = historical.map((y) => TEAM_COLORS[y.teamId] ?? GOLD);
 
@@ -276,8 +269,8 @@ export function CareerTrajectory({ player }: Props) {
       }
     }
 
-    // Point radii
-    const pointRadii = vals.map((_, i) => (i === careerHighIdx ? 7 : 4));
+    // Uniform dot radius — all seasons same size
+    const pointRadii = vals.map(() => 5);
 
     // 2026 projected or actual
     let proj2026: number | null = null;
@@ -289,11 +282,16 @@ export function CareerTrajectory({ player }: Props) {
         const rawVal = isHitToggle
           ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
           : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
-        proj2026 = gp > 0 ? Math.round((rawVal / gp) * 162 * 10) / 10 : null;
+        proj2026 = gp >= 5 ? Math.round((rawVal / gp) * 162 * 10) / 10 : null;
       } else {
-        proj2026 = isHitToggle
-          ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
-          : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
+        const gpRate = isHitToggle
+          ? (current2026 as HitYear).gamesPlayed
+          : (current2026 as PitchYear).gamesPlayed;
+        if (gpRate >= 5) {
+          proj2026 = isHitToggle
+            ? getHitValue(current2026 as HitYear, activeToggle as HitToggle)
+            : getPitchValue(current2026 as PitchYear, activeToggle as PitchToggle);
+        }
       }
     }
 
@@ -351,7 +349,7 @@ export function CareerTrajectory({ player }: Props) {
                 2;
 
           ctx.save();
-          ctx.fillStyle = hexToRgba(era.color, 0.12);
+          ctx.fillStyle = hexToRgba(era.color, 0.15);
           ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
           ctx.restore();
         }
@@ -635,11 +633,11 @@ export function CareerTrajectory({ player }: Props) {
                     <span
                       style={{
                         display: "inline-block",
-                        width: "16px",
-                        height: "10px",
+                        width: "20px",
+                        height: "12px",
                         borderRadius: "2px",
-                        backgroundColor: hexToRgba(team.color, 0.20),
-                        border: `1px solid ${hexToRgba(team.color, 0.35)}`,
+                        backgroundColor: hexToRgba(team.color, 0.38),
+                        border: `1.5px solid ${hexToRgba(team.color, 0.65)}`,
                         flexShrink: 0,
                       }}
                     />
