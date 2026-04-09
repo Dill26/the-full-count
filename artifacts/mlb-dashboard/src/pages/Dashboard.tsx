@@ -131,7 +131,7 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
                   className="w-full flex items-center px-4 py-3 text-left text-sm font-medium"
                   style={
                     team.id === selectedTeamId
-                      ? { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-win)", ...S.divider }
+                      ? { backgroundColor: "var(--t-shimmer)", color: "var(--t-win)", ...S.divider }
                       : { color: "var(--t-primary)", ...S.divider }
                   }
                   onMouseDown={() => pickTeam(team.id, team.name)}
@@ -168,7 +168,7 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
         <div className="text-center py-20" style={S.secondary}>
           <div
             className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-            style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
+            style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
           />
           <p className="text-sm">Loading games...</p>
         </div>
@@ -211,7 +211,7 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
 
 function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boolean }) {
   const shimmer = {
-    backgroundColor: "rgba(28,20,16,0.06)",
+    backgroundColor: "var(--t-shimmer)",
     borderRadius: "4px",
     height: "24px",
     width: "52px",
@@ -251,7 +251,7 @@ function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boo
           rd > 0
             ? "var(--t-win)"
             : rd < 0
-            ? "rgba(28,20,16,0.35)"
+            ? "var(--t-loss)"
             : "var(--t-secondary)";
         const label = rd > 0 ? `+${rd}` : `${rd}`;
         return <span style={{ color }}>{label}</span>;
@@ -347,9 +347,9 @@ function GameCard({ game, teamId }: { game: Game; teamId: number }) {
           style={
             isFinal
               ? isWin
-                ? { backgroundColor: "rgba(138,106,46,0.12)", color: "var(--t-win)" }
-                : { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-loss)" }
-              : { backgroundColor: "rgba(28,20,16,0.06)", color: "var(--t-secondary)" }
+                ? { backgroundColor: "var(--t-gold-bg)", color: "var(--t-win)" }
+                : { backgroundColor: "var(--t-shimmer)", color: "var(--t-loss)" }
+              : { backgroundColor: "var(--t-shimmer)", color: "var(--t-secondary)" }
           }
         >
           {isFinal ? (isWin ? "W" : "L") : "—"}

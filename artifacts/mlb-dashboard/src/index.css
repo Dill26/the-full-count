@@ -171,6 +171,34 @@
   --t-bar-retired:  rgba(107,90,62,0.25);
   --t-bar-track:    rgba(28,20,16,0.08);
   --t-hover:        rgba(28,20,16,0.04);
+  --t-shimmer:      rgba(28,20,16,0.06);
+  --t-gold-bg:      rgba(138,106,46,0.12);
+  --t-gold-border:  rgba(138,106,46,0.28);
+}
+
+:root.dark {
+  --t-bg:           #111827;
+  --t-card:         #0e1a2b;
+  --t-card-border:  rgba(200,169,110,0.25);
+  --t-nav-bg:       #0e1520;
+  --t-gold:         #c8a96e;
+  --t-nav-inactive: rgba(200,169,110,0.35);
+  --t-label:        rgba(200,169,110,0.65);
+  --t-primary:      #e8e0d0;
+  --t-secondary:    rgba(200,169,110,0.55);
+  --t-win:          #c8a96e;
+  --t-loss:         rgba(200,169,110,0.4);
+  --t-divider:      rgba(200,169,110,0.12);
+  --t-rank-muted:   rgba(200,169,110,0.3);
+  --t-rank-active:  #c8a96e;
+  --t-rank-retired: rgba(200,169,110,0.3);
+  --t-bar-active:   #c8a96e;
+  --t-bar-retired:  rgba(200,169,110,0.2);
+  --t-bar-track:    rgba(200,169,110,0.1);
+  --t-hover:        rgba(200,169,110,0.06);
+  --t-shimmer:      rgba(200,169,110,0.08);
+  --t-gold-bg:      rgba(200,169,110,0.15);
+  --t-gold-border:  rgba(200,169,110,0.35);
 }
 
 @layer base {

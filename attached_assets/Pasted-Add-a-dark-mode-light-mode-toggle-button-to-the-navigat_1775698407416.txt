@@ -1,0 +1,68 @@
+Add a dark mode / light mode toggle button 
+to the navigation bar.
+
+TOGGLE BUTTON PLACEMENT:
+Place the toggle in the top right corner 
+of the navigation bar. It should sit on 
+the right side, away from the tab navigation 
+which stays on the left.
+
+TOGGLE DESIGN:
+Use a simple sun and moon icon toggle.
+Sun icon = light mode (current cream theme)
+Moon icon = dark mode
+The active mode icon should be clearly 
+highlighted so the user knows which mode 
+they are in.
+Keep the toggle subtle and small — it should 
+not compete with the navigation tabs visually.
+
+LIGHT MODE (current cream theme — keep exactly):
+Page background: #e8dcc8
+Card background: #faf5e8
+Navigation bar: #1c1410
+Primary text: #1c1410
+Secondary text: #8a7a66
+Accent/gold: #c8a96e
+Win records: #8a6a2e
+Loss records: rgba(28,20,16,0.35)
+Card borders: 1px solid rgba(28,20,16,0.15)
+
+DARK MODE (new theme to build):
+Page background: #111827
+Card background: #0e1a2b
+Navigation bar: #0e1520
+Primary text: #e8e0d0
+Secondary text: rgba(200,169,110,0.5)
+Accent/gold: #c8a96e
+Win records: #c8a96e
+Loss records: rgba(200,169,110,0.4)
+Card borders: 1px solid rgba(200,169,110,0.25)
+Progress bars active: #c8a96e
+Progress bars retired: rgba(200,169,110,0.2)
+
+BEHAVIOR:
+Clicking the toggle instantly switches 
+between light and dark mode across the 
+entire app — all 4 pages, all components.
+The app should remember the user's preference 
+using localStorage so if they refresh the 
+page it stays in their chosen mode.
+Default mode should be light mode.
+
+IMPORTANT:
+Every single component must respect the 
+theme — cards, charts, progress bars, 
+badges, legends, toggles, search bars, 
+stat cards, the career trajectory chart, 
+record watch cards, everything.
+
+The career trajectory chart colors must 
+also update — chart background, grid lines, 
+axis labels and tooltip styling should 
+all adapt to the active theme.
+
+Do not change any data, functionality 
+or layout. Only add the toggle and 
+the dark mode styling.
+Keep all other functionality exactly as is.

@@ -28,7 +28,7 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
       <div className="flex flex-col items-center justify-center py-32" style={{ color: "var(--t-secondary)" }}>
         <div
           className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-          style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
+          style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
         />
         <p className="text-sm">Loading league trends...</p>
       </div>
@@ -111,7 +111,7 @@ function TeamTable({
                 className="text-sm font-medium truncate"
                 style={{ color: "var(--t-primary)", transition: "color 0.12s", cursor: onTeamClick ? "pointer" : "default" }}
                 onClick={() => onTeamClick?.(team.teamName)}
-                onMouseEnter={(e) => { if (onTeamClick) e.currentTarget.style.color = "#8a6a2e"; }}
+                onMouseEnter={(e) => { if (onTeamClick) e.currentTarget.style.color = getComputedStyle(document.documentElement).getPropertyValue("--t-win").trim(); }}
                 onMouseLeave={(e) => { if (onTeamClick) e.currentTarget.style.color = "var(--t-primary)"; }}
               >
                 {team.teamName}
@@ -160,7 +160,7 @@ function StatCard({
                     cursor: onPlayerClick ? "pointer" : "default",
                   }}
                   onClick={() => onPlayerClick?.(player.playerName)}
-                  onMouseEnter={(e) => { if (onPlayerClick) e.currentTarget.style.color = "#8a6a2e"; }}
+                  onMouseEnter={(e) => { if (onPlayerClick) e.currentTarget.style.color = getComputedStyle(document.documentElement).getPropertyValue("--t-win").trim(); }}
                   onMouseLeave={(e) => { if (onPlayerClick) e.currentTarget.style.color = "var(--t-primary)"; }}
                 >
                   {player.playerName}

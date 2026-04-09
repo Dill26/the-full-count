@@ -137,7 +137,7 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
         <div className="text-center py-16" style={{ color: "var(--t-secondary)" }}>
           <div
             className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-            style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
+            style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
           />
           <p className="text-sm">Loading stats...</p>
         </div>
@@ -180,9 +180,9 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
                 <span
                   className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
                   style={{
-                    backgroundColor: "rgba(138,106,46,0.10)",
+                    backgroundColor: "var(--t-gold-bg)",
                     color: "var(--t-win)",
-                    border: "1px solid rgba(138,106,46,0.20)",
+                    border: "1px solid var(--t-gold-border)",
                   }}
                 >
                   {selectedPlayer.position}
@@ -192,9 +192,9 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
                 <span
                   className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
                   style={{
-                    backgroundColor: "rgba(138,106,46,0.10)",
+                    backgroundColor: "var(--t-gold-bg)",
                     color: "var(--t-win)",
-                    border: "1px solid rgba(138,106,46,0.20)",
+                    border: "1px solid var(--t-gold-border)",
                   }}
                 >
                   Two-Way
@@ -277,7 +277,7 @@ function StatBox({
   return (
     <div
       className="flex flex-col items-center text-center rounded-lg px-3 py-3"
-      style={{ backgroundColor: "rgba(28,20,16,0.04)" }}
+      style={{ backgroundColor: "var(--t-hover)" }}
     >
       <span
         className="mb-1"

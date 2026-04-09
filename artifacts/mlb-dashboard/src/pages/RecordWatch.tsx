@@ -39,7 +39,7 @@ export default function RecordWatch() {
       <div className="max-w-6xl mx-auto text-center py-24" style={{ color: "var(--t-secondary)" }}>
         <div
           className="inline-block w-8 h-8 border-2 rounded-full animate-spin mb-4"
-          style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
+          style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
         />
         <p className="text-sm">Loading career records...</p>
       </div>
@@ -179,9 +179,9 @@ function LeaderRow({ leader, isLast }: { leader: CareerLeader; isLast: boolean }
                   fontSize: "8px",
                   fontWeight: 700,
                   lineHeight: "14px",
-                  backgroundColor: "rgba(28,20,16,0.06)",
+                  backgroundColor: "var(--t-shimmer)",
                   color: "var(--t-secondary)",
-                  border: "1px solid rgba(28,20,16,0.12)",
+                  border: "1px solid var(--t-card-border)",
                 }}
               >
                 Retired

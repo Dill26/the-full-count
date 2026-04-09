@@ -13,6 +13,7 @@ import {
 import { Line } from "react-chartjs-2";
 import { usePlayerCareer, type HitYear, type PitchYear } from "@/hooks/usePlayerCareer";
 import type { PlayerDetails } from "@/hooks/usePlayerSearch";
+import { useTheme } from "@/context/ThemeContext";
 
 ChartJS.register(
   CategoryScale,
@@ -85,10 +86,15 @@ function formatYearRanges(seasons: string[]): string {
   return ranges.join(", ");
 }
 
-const GOLD = "#8a6a2e";
-const GOLD_MUTED = "rgba(138,106,46,0.45)";
-const GOLD_FILL = "rgba(138,106,46,0.10)";
-const GOLD_AVG = "rgba(138,106,46,0.30)";
+const LIGHT_GOLD = "#8a6a2e";
+const LIGHT_GOLD_MUTED = "rgba(138,106,46,0.45)";
+const LIGHT_GOLD_FILL = "rgba(138,106,46,0.10)";
+const LIGHT_GOLD_AVG = "rgba(138,106,46,0.30)";
+
+const DARK_GOLD = "#c8a96e";
+const DARK_GOLD_MUTED = "rgba(200,169,110,0.55)";
+const DARK_GOLD_FILL = "rgba(200,169,110,0.08)";
+const DARK_GOLD_AVG = "rgba(200,169,110,0.35)";
 
 type HitToggle = "HR" | "AVG" | "RBI" | "OBP" | "SLG" | "OPS";
 type PitchToggle = "ERA" | "Strikeouts" | "WHIP" | "Wins" | "IP";
@@ -153,6 +159,12 @@ interface Props {
 const PITCHER_POS = new Set(["SP", "RP", "P"]);
 
 export function CareerTrajectory({ player }: Props) {
+  const { isDark } = useTheme();
+  const GOLD      = isDark ? DARK_GOLD      : LIGHT_GOLD;
+  const GOLD_MUTED = isDark ? DARK_GOLD_MUTED : LIGHT_GOLD_MUTED;
+  const GOLD_FILL  = isDark ? DARK_GOLD_FILL  : LIGHT_GOLD_FILL;
+  const GOLD_AVG   = isDark ? DARK_GOLD_AVG   : LIGHT_GOLD_AVG;
+
   const { career, loading } = usePlayerCareer(player.id);
 
   // --- Layered pitcher detection ---
@@ -382,7 +394,7 @@ export function CareerTrajectory({ player }: Props) {
 
         for (const tx of cachedTransitionXs) {
           ctx.save();
-          ctx.strokeStyle = "rgba(28,20,16,0.28)";
+          ctx.strokeStyle = isDark ? "rgba(200,169,110,0.25)" : "rgba(28,20,16,0.28)";
           ctx.lineWidth = 1.5;
           ctx.setLineDash([]);
           ctx.beginPath();
@@ -393,7 +405,7 @@ export function CareerTrajectory({ player }: Props) {
         }
       },
     } as Parameters<typeof Line>[0]["plugins"] extends (infer P)[] ? P : never;
-  }, [chartData]);
+  }, [chartData, isDark]);
 
   if (loading) {
     return (
@@ -407,7 +419,7 @@ export function CareerTrajectory({ player }: Props) {
       >
         <div
           className="w-6 h-6 border-2 rounded-full animate-spin"
-          style={{ borderColor: "rgba(138,106,46,0.2)", borderTopColor: "var(--t-win)" }}
+          style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
         />
       </div>
     );
@@ -557,9 +569,9 @@ export function CareerTrajectory({ player }: Props) {
                   plugins: {
                     legend: { display: false },
                     tooltip: {
-                      backgroundColor: "rgba(28,20,16,0.90)",
-                      titleColor: "rgba(210,190,150,0.7)",
-                      bodyColor: "#e8dcc8",
+                      backgroundColor: isDark ? "rgba(10,18,32,0.96)" : "rgba(28,20,16,0.90)",
+                      titleColor: "rgba(200,169,110,0.7)",
+                      bodyColor: isDark ? "#e8e0d0" : "#e8dcc8",
                       padding: 10,
                       cornerRadius: 6,
                       callbacks: {
@@ -585,10 +597,10 @@ export function CareerTrajectory({ player }: Props) {
                   },
                   scales: {
                     x: {
-                      grid: { color: "rgba(28,20,16,0.06)", drawTicks: false },
+                      grid: { color: isDark ? "rgba(200,169,110,0.10)" : "rgba(28,20,16,0.06)", drawTicks: false },
                       border: { display: false },
                       ticks: {
-                        color: "rgba(28,20,16,0.45)",
+                        color: isDark ? "rgba(200,169,110,0.45)" : "rgba(28,20,16,0.45)",
                         font: { size: 11 },
                         maxRotation: 45,
                         autoSkip: true,
@@ -596,10 +608,10 @@ export function CareerTrajectory({ player }: Props) {
                       },
                     },
                     y: {
-                      grid: { color: "rgba(28,20,16,0.06)", drawTicks: false },
+                      grid: { color: isDark ? "rgba(200,169,110,0.10)" : "rgba(28,20,16,0.06)", drawTicks: false },
                       border: { display: false },
                       ticks: {
-                        color: "rgba(28,20,16,0.45)",
+                        color: isDark ? "rgba(200,169,110,0.45)" : "rgba(28,20,16,0.45)",
                         font: { size: 11 },
                         callback(val) { return formatValue(val as number, activeToggle); },
                       },
@@ -685,7 +697,7 @@ function ToggleBtn({ label, active, onClick }: { label: string; active: boolean;
       className="px-3 py-1 rounded text-xs font-semibold transition-colors"
       style={
         active
-          ? { backgroundColor: "rgba(138,106,46,0.15)", color: "var(--t-win)", border: "1px solid rgba(138,106,46,0.35)" }
+          ? { backgroundColor: "var(--t-gold-bg)", color: "var(--t-win)", border: "1px solid var(--t-gold-border)" }
           : { backgroundColor: "transparent", color: "var(--t-secondary)", border: "1px solid var(--t-card-border)" }
       }
     >
