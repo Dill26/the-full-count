@@ -37,8 +37,10 @@ export function useWinLossTrend(teamId: number | null) {
     setError(null);
     setData(null);
 
+    const today = new Date().toISOString().slice(0, 10);
+
     fetch(
-      `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&season=2026&gameType=R`
+      `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${teamId}&season=2026&gameType=R&startDate=2026-03-01&endDate=${today}`
     )
       .then((r) => {
         if (!r.ok) throw new Error("fetch failed");
