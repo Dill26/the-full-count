@@ -95,7 +95,7 @@ function ThemeToggle() {
 }
 
 function AppShell() {
-  const [activeTab, setActiveTab] = useState<Tab>("team");
+  const [activeTab, setActiveTab] = useState<Tab>("league");
   const [pendingTeam, setPendingTeam] = useState<string | null>(null);
   const [pendingPlayer, setPendingPlayer] = useState<string | null>(null);
 
