@@ -55,20 +55,56 @@ export function useWinLossTrend(teamId: number | null) {
             (d.games ?? []).map((g) => ({ ...g, _date: d.date }))
         );
 
-        // Sort by gamePk (reliable chronological proxy within a season)
-        allGames.sort((a, b) => (a.gamePk as number) - (b.gamePk as number));
-
-        // Only process completed games
-        const finalGames = allGames.filter(
-          (g) =>
-            (g.status as { abstractGameState: string })?.abstractGameState ===
+        // Only process completed games with valid scores
+        // (postponed games can appear as "Final" with undefined scores — exclude them)
+        const finalGames = allGames.filter((g) => {
+          if (
+            (g.status as { abstractGameState: string })?.abstractGameState !==
             "Final"
-        );
+          )
+            return false;
+          const teams = g.teams as {
+            home: { score?: number };
+            away: { score?: number };
+          };
+          return (
+            typeof teams?.home?.score === "number" &&
+            typeof teams?.away?.score === "number"
+          );
+        });
+
+        // Deduplicate by gamePk — a rescheduled game can appear twice; keep the
+        // entry on its actual played date (latest _date for that gamePk).
+        const byPk = new Map<number, Record<string, unknown>>();
+        for (const g of finalGames) {
+          const pk = g.gamePk as number;
+          const existing = byPk.get(pk);
+          if (
+            !existing ||
+            (g._date as string) > (existing._date as string)
+          ) {
+            byPk.set(pk, g);
+          }
+        }
+
+        // Sort by actual game date first, then gamePk as a tiebreaker for
+        // doubleheaders. Pure gamePk order does NOT match chronological order.
+        const sorted = Array.from(byPk.values()).sort((a, b) => {
+          const dateDiff =
+            (a._date as string) < (b._date as string)
+              ? -1
+              : (a._date as string) > (b._date as string)
+              ? 1
+              : 0;
+          return dateDiff !== 0
+            ? dateDiff
+            : (a.gamePk as number) - (b.gamePk as number);
+        });
 
         let wins = 0;
         let losses = 0;
 
-        const points: GamePoint[] = finalGames.map((g, idx) => {
+        const points: GamePoint[] = sorted.map((g, idx) => {
           const teams = g.teams as {
             home: { team: { id: number; name: string }; score?: number };
             away: { team: { id: number; name: string }; score?: number };
