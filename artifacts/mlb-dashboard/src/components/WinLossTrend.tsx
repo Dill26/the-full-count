@@ -11,6 +11,7 @@ import {
 import { Line } from "react-chartjs-2";
 import { useTheme } from "@/context/ThemeContext";
 import { useWinLossTrend } from "@/hooks/useWinLossTrend";
+import { useDivisionTrends } from "@/hooks/useDivisionTrends";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -38,32 +39,54 @@ function fmtDate(dateStr: string): string {
   }
 }
 
+/** Convert a 6-digit hex color to rgba() with the given alpha (0–1). */
+function hexToRgba(hex: string, alpha: number): string {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 export function WinLossTrend({ teamId }: Props) {
   const { isDark } = useTheme();
   const { data, loading, error } = useWinLossTrend(teamId);
+  const { rivals, loading: rivalsLoading } = useDivisionTrends(teamId);
 
-  const GOLD        = isDark ? GOLD_DARK  : GOLD_LIGHT;
-  const GOLD_MUTED  = isDark ? "rgba(200,169,110,0.35)" : "rgba(138,106,46,0.35)";
-  const gridColor   = isDark ? "rgba(200,169,110,0.10)" : "rgba(28,20,16,0.06)";
-  const tickColor   = isDark ? "rgba(200,169,110,0.45)" : "rgba(28,20,16,0.45)";
-  const tooltipBg   = isDark ? "rgba(10,18,32,0.96)"   : "rgba(28,20,16,0.90)";
+  const GOLD       = isDark ? GOLD_DARK  : GOLD_LIGHT;
+  const GOLD_MUTED = isDark ? "rgba(200,169,110,0.35)" : "rgba(138,106,46,0.35)";
+  const gridColor  = isDark ? "rgba(200,169,110,0.10)" : "rgba(28,20,16,0.06)";
+  const tickColor  = isDark ? "rgba(200,169,110,0.45)" : "rgba(28,20,16,0.45)";
+  const tooltipBg  = isDark ? "rgba(10,18,32,0.96)"   : "rgba(28,20,16,0.90)";
   const tooltipBody = isDark ? "#e8e0d0" : "#e8dcc8";
 
   const chartConfig = useMemo(() => {
     if (!data || data.points.length === 0) return null;
     const pts = data.points;
     const winPcts = pts.map((p) => p.winPct);
+    const labels = pts.map((p) => String(p.gameNumber));
+    const n = labels.length;
+
+    // Build rival series padded with null beyond their last game
+    const rivalSeries = rivals.map((r) => ({
+      label: r.abbreviation,
+      color: r.color,
+      data: Array.from({ length: n }, (_, i) =>
+        i < r.points.length ? r.points[i].winPct : null
+      ),
+    }));
+
     return {
-      labels:    pts.map((p) => String(p.gameNumber)),
+      labels,
       winPcts,
       aboveData: winPcts.map((v) => Math.max(v, 0.5)),
       belowData: winPcts.map((v) => Math.min(v, 0.5)),
       baseline:  winPcts.map(() => 0.5),
       points:    pts,
+      rivalSeries,
     };
-  }, [data]);
+  }, [data, rivals]);
 
-  // Projected full-season record
   const proj = useMemo(() => {
     if (!data || data.points.length === 0) return null;
     const last = data.points[data.points.length - 1];
@@ -169,7 +192,7 @@ export function WinLossTrend({ teamId }: Props) {
                 data={{
                   labels: chartConfig.labels,
                   datasets: [
-                    // Green fill — area above .500 (clamped to ≥ 0.5, fills to 0.5)
+                    // Green fill — area above .500
                     {
                       label: "__above",
                       data: chartConfig.aboveData,
@@ -181,7 +204,7 @@ export function WinLossTrend({ teamId }: Props) {
                       tension: 0,
                       order: 5,
                     },
-                    // Red fill — area below .500 (clamped to ≤ 0.5, fills to 0.5)
+                    // Red fill — area below .500
                     {
                       label: "__below",
                       data: chartConfig.belowData,
@@ -206,6 +229,18 @@ export function WinLossTrend({ teamId }: Props) {
                       tension: 0,
                       order: 10,
                     },
+                    // Division rival lines — thin, team color at 60% opacity, no fill
+                    ...chartConfig.rivalSeries.map((r) => ({
+                      label: r.label,
+                      data: r.data,
+                      borderColor: hexToRgba(r.color, 0.6),
+                      borderWidth: 1,
+                      fill: false,
+                      pointRadius: 0,
+                      tension: 0,
+                      spanGaps: false,
+                      order: 3,
+                    })),
                     // Main gold win% line — drawn on top
                     {
                       label: "Win%",
@@ -232,8 +267,15 @@ export function WinLossTrend({ teamId }: Props) {
                       bodyColor: tooltipBody,
                       padding: 10,
                       cornerRadius: 6,
-                      // Only show the "Win%" dataset entry — hide fills and baseline
-                      filter: (item) => item.dataset.label === "Win%",
+                      // Hide internal fill/baseline datasets; show main + rivals
+                      filter: (item) =>
+                        !String(item.dataset.label ?? "").startsWith("__"),
+                      itemSort: (a, b) => {
+                        // Main team always first
+                        if (a.dataset.label === "Win%") return -1;
+                        if (b.dataset.label === "Win%") return 1;
+                        return (b.parsed.y ?? 0) - (a.parsed.y ?? 0);
+                      },
                       callbacks: {
                         title(items) {
                           const idx = items[0]?.dataIndex ?? 0;
@@ -243,26 +285,33 @@ export function WinLossTrend({ teamId }: Props) {
                         },
                         label(ctx) {
                           const idx = ctx.dataIndex;
-                          const pt = chartConfig.points[idx];
-                          if (!pt) return "";
-                          const loc = pt.isHome ? "vs" : "@";
-                          return [
-                            `  ${pt.result} ${pt.teamScore}–${pt.oppScore}  ·  ${loc} ${pt.opponent}`,
-                            `  Record: ${pt.wins}–${pt.losses}  ·  Win%: ${fmtWinPct(pt.winPct)}`,
-                          ];
+                          if (ctx.dataset.label === "Win%") {
+                            const pt = chartConfig.points[idx];
+                            if (!pt) return "";
+                            const loc = pt.isHome ? "vs" : "@";
+                            return [
+                              `  ${pt.result} ${pt.teamScore}–${pt.oppScore}  ·  ${loc} ${pt.opponent}`,
+                              `  Record: ${pt.wins}–${pt.losses}  ·  Win%: ${fmtWinPct(pt.winPct)}`,
+                            ];
+                          }
+                          // Rival line: compact single line
+                          const v = ctx.parsed.y;
+                          if (v == null) return "";
+                          return `  ${ctx.dataset.label}: ${fmtWinPct(v)}`;
                         },
                         labelColor(ctx) {
-                          const idx = ctx.dataIndex;
-                          const pt = chartConfig.points[idx];
-                          const isWin = pt?.result === "W";
-                          return {
-                            borderColor: isWin
+                          if (ctx.dataset.label === "Win%") {
+                            const idx = ctx.dataIndex;
+                            const pt = chartConfig.points[idx];
+                            const isWin = pt?.result === "W";
+                            const c = isWin
                               ? "rgba(34,197,94,0.85)"
-                              : "rgba(239,68,68,0.85)",
-                            backgroundColor: isWin
-                              ? "rgba(34,197,94,0.85)"
-                              : "rgba(239,68,68,0.85)",
-                          };
+                              : "rgba(239,68,68,0.85)";
+                            return { borderColor: c, backgroundColor: c };
+                          }
+                          // Rival: use its border color
+                          const c = ctx.dataset.borderColor as string;
+                          return { borderColor: c, backgroundColor: c };
                         },
                       },
                     },
@@ -299,13 +348,16 @@ export function WinLossTrend({ teamId }: Props) {
             </div>
 
             {/* ── Legend row ── */}
-            <div className="flex items-center gap-5 mt-3 px-1 flex-wrap">
+            <div className="flex items-center gap-4 mt-3 px-1 flex-wrap">
+              {/* Main team line */}
               <div className="flex items-center gap-1.5">
                 <svg width="22" height="10" viewBox="0 0 22 10">
                   <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
                 </svg>
                 <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>Win%</span>
               </div>
+
+              {/* .500 baseline */}
               <div className="flex items-center gap-1.5">
                 <svg width="22" height="10" viewBox="0 0 22 10">
                   <line
@@ -315,10 +367,32 @@ export function WinLossTrend({ teamId }: Props) {
                     strokeDasharray="5,3"
                   />
                 </svg>
-                <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>.500 Baseline</span>
+                <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>.500</span>
               </div>
+
+              {/* Division rival lines */}
+              {!rivalsLoading &&
+                rivals.map((r) => (
+                  <div key={r.teamId} className="flex items-center gap-1.5">
+                    <svg width="18" height="10" viewBox="0 0 18 10">
+                      <line
+                        x1="0" y1="5" x2="18" y2="5"
+                        stroke={hexToRgba(r.color, 0.7)}
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                    <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
+                      {r.abbreviation}
+                    </span>
+                  </div>
+                ))}
+
+              {/* Current record — pushed to far right */}
               {data && (
-                <span className="ml-auto" style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
+                <span
+                  className="ml-auto"
+                  style={{ color: "var(--t-secondary)", fontSize: "10px" }}
+                >
                   {data.currentWins}–{data.currentLosses} through Game {data.points.length}
                 </span>
               )}
