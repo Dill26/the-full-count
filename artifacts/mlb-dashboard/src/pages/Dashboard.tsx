@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
 import { useTeamStats, type TeamStats } from "@/hooks/useTeamStats";
 import { MLB_TEAMS } from "@/lib/teams";
+import { WinLossTrend } from "@/components/WinLossTrend";
 
 const S = {
   card: {
@@ -204,6 +205,11 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
           </div>
           <RecordSummary games={games} teamId={selectedTeamId!} />
         </div>
+      )}
+
+      {/* Win/Loss Trend chart — full 2026 season, shown after games load */}
+      {selectedTeamId && !loading && (
+        <WinLossTrend teamId={selectedTeamId} teamName={selectedTeam?.name ?? ""} />
       )}
     </div>
   );

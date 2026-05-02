@@ -1,0 +1,74 @@
+On the Team Analysis page add a Win/Loss 
+Trend chart below the existing Last 5 Games 
+section.
+
+CHART TYPE:
+Line chart showing cumulative winning 
+percentage game by game across the 
+2026 season.
+
+DATA:
+Pull all 2026 regular season games for 
+the selected team from the MLB Stats API.
+For each game calculate the cumulative 
+winning percentage at that point in the 
+season (total wins / total games played).
+X axis = game number (Game 1, Game 2 etc)
+Y axis = winning percentage (0.000 to 1.000)
+
+BASELINE:
+Draw a horizontal dashed line at exactly 
+0.500 representing the .500 mark.
+Label it ".500" on the Y axis.
+
+COLOR FILL:
+The area between the line and the .500 
+baseline should be filled with color:
+- When the line is ABOVE .500 fill the 
+  area between the line and baseline 
+  with green at low opacity (rgba(34,197,94,0.2))
+- When the line is BELOW .500 fill the 
+  area between the line and baseline 
+  with red at low opacity (rgba(239,68,68,0.2))
+- The line itself should be gold (#8a6a2e) 
+  matching the rest of the app
+- Where the line crosses .500 the fill 
+  color should switch from green to red 
+  or red to green at that exact crossover point
+
+PROJECTED RECORD:
+In the top right corner of the chart card 
+show the projected full season record based 
+on current winning percentage.
+Formula: 
+Projected Wins = current win% x 162 (rounded)
+Projected Losses = 162 minus projected wins
+Display as "PROJ: 89-73" or similar
+Style it in gold (#8a6a2e) small and clean
+
+CHART DESIGN:
+Match the exact styling of the Career 
+Trajectory chart on the Player Analysis page:
+- Same cream card background (#faf5e8)
+- Same card border (1px solid rgba(28,20,16,0.15))
+- Same grid line styling
+- Same axis label font and color
+- Same tooltip styling
+- Card title: "WIN/LOSS TREND — 2026 SEASON"
+- Subheader: "Cumulative winning percentage 
+  game by game. Green = above .500, 
+  Red = below .500"
+- Use Chart.js matching existing chart setup
+
+TOOLTIP:
+On hover show:
+- Game number
+- Result of that game (W or L and score)
+- Record at that point (ex. 11-21)
+- Winning percentage at that point
+
+The chart should update automatically 
+when a different team is selected.
+
+Do not touch any other pages or features.
+Keep all other functionality exactly as is.
