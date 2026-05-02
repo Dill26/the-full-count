@@ -19,21 +19,19 @@ export interface LeagueTrendsData {
   coldestTeams: TeamL10[];
   hrLeaders: PlayerStat[];
   avgLeaders: PlayerStat[];
+  opsLeaders: PlayerStat[];
   eraLeaders: PlayerStat[];
   hrLaggards: PlayerStat[];
   avgLaggards: PlayerStat[];
+  opsLaggards: PlayerStat[];
   eraLaggards: PlayerStat[];
 }
 
-function getMostRecentSeason(): number {
+export function getMostRecentSeason(): number {
   const now = new Date();
-  const month = now.getMonth(); // 0-indexed: 0=Jan, 2=Mar
+  const month = now.getMonth();
   const day = now.getDate();
-  // Switch to the new season year on March 20. MLB Opening Day has never
-  // fallen before March 20 in the modern era, so this is a safe cutoff.
-  if (month < 2 || (month === 2 && day < 20)) {
-    return now.getFullYear() - 1;
-  }
+  if (month < 2 || (month === 2 && day < 20)) return now.getFullYear() - 1;
   return now.getFullYear();
 }
 
@@ -45,7 +43,6 @@ async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; 
   const data = await res.json();
 
   const teams: TeamL10[] = [];
-
   for (const division of data.records ?? []) {
     for (const teamRecord of division.teamRecords ?? []) {
       const l10 = teamRecord.records?.splitRecords?.find(
@@ -63,11 +60,18 @@ async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; 
   }
 
   const sorted = [...teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses);
+  return { hottest: sorted.slice(0, 5), coldest: sorted.slice(-5).reverse() };
+}
 
-  return {
-    hottest: sorted.slice(0, 5),
-    coldest: sorted.slice(-5).reverse(),
-  };
+function formatHitValue(sortStat: string, stat: Record<string, string>): string {
+  if (sortStat === "avg" || sortStat === "obp" || sortStat === "slg") {
+    return stat[sortStat] ?? "";
+  }
+  if (sortStat === "ops") {
+    const n = parseFloat(stat.ops ?? "");
+    return isNaN(n) ? "" : n.toFixed(3).replace(/^0\./, ".");
+  }
+  return String(stat[sortStat] ?? "");
 }
 
 async function fetchHittingStat(
@@ -82,13 +86,12 @@ async function fetchHittingStat(
   );
   if (!res.ok) throw new Error("Failed to fetch hitting stats");
   const data = await res.json();
-
   return (data.stats?.[0]?.splits ?? []).map(
     (s: { player: { fullName: string }; team: { name: string }; stat: Record<string, string> }) => ({
-      playerId: s.player?.fullName,
+      playerId: 0,
       playerName: s.player?.fullName,
       teamName: s.team?.name,
-      value: sortStat === "avg" ? s.stat?.avg : String(s.stat?.[sortStat] ?? ""),
+      value: formatHitValue(sortStat, s.stat ?? {}),
     })
   );
 }
@@ -103,10 +106,9 @@ async function fetchPitchingStat(
   );
   if (!res.ok) throw new Error("Failed to fetch pitching stats");
   const data = await res.json();
-
   return (data.stats?.[0]?.splits ?? []).map(
     (s: { player: { fullName: string }; team: { name: string }; stat: { era: string } }) => ({
-      playerId: s.player?.fullName,
+      playerId: 0,
       playerName: s.player?.fullName,
       teamName: s.team?.name,
       value: s.stat?.era,
@@ -126,20 +128,24 @@ export function useLeagueTrends() {
       fetchStandingsL10(season),
       fetchHittingStat(season, "homeRuns", "desc", "All", 5),
       fetchHittingStat(season, "avg", "desc", "qualified", 5),
+      fetchHittingStat(season, "ops", "desc", "qualified", 5),
       fetchPitchingStat(season, "asc", 5),
       fetchHittingStat(season, "homeRuns", "asc", "qualified", 5),
       fetchHittingStat(season, "avg", "asc", "qualified", 5),
+      fetchHittingStat(season, "ops", "asc", "qualified", 5),
       fetchPitchingStat(season, "desc", 5),
     ])
-      .then(([standings, hrLeaders, avgLeaders, eraLeaders, hrLaggards, avgLaggards, eraLaggards]) => {
+      .then(([standings, hrLeaders, avgLeaders, opsLeaders, eraLeaders, hrLaggards, avgLaggards, opsLaggards, eraLaggards]) => {
         setData({
           hottestTeams: standings.hottest,
           coldestTeams: standings.coldest,
           hrLeaders,
           avgLeaders,
+          opsLeaders,
           eraLeaders,
           hrLaggards,
           avgLaggards,
+          opsLaggards,
           eraLaggards,
         });
       })
