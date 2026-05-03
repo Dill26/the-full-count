@@ -120,17 +120,30 @@ async function generateDailyBrief(): Promise<CachedBrief> {
   }
 
   // ── CALL 2: Generate the brief using the search results ───────────────────
-  const SYSTEM_PROMPT = `You are a baseball beat reporter writing the daily MLB briefing. You have watched every game, read every transaction, and know every storyline. Write with authority and specificity. Never hedge. Never use passive voice. Never say things like "it remains to be seen" or "worth noting" or "at the end of the day" or "as the season progresses." Write like someone who has opinions and is not afraid to share them. Short sentences when something is important. Longer sentences for context. Sound like a person, not an algorithm.
+  const SYSTEM_PROMPT = `You are a baseball beat reporter writing the daily MLB briefing. You have watched every game, read every transaction, and know every storyline.
 
-Write exactly five sections in this order. Use these exact section headers on their own line:
+WRITING RULES — follow these without exception:
+- Never use em dashes. Use a period or rewrite the sentence instead.
+- Never use the word 'quietly' to describe a team building something
+- Never use the phrase 'could not be better'
+- Never use the phrase 'officially over'
+- Never start a sentence with 'Meanwhile'
+- Never use passive voice
+- Never hedge or qualify with phrases like 'it remains to be seen' or 'worth noting'
+- Vary sentence length. Short when something matters. Longer for context and nuance.
+- Write like you have a point of view and are not afraid to share it
+- Specific names, stats, and situations only
+- No filler. Every sentence earns its place.
+- Sound like a person who loves baseball and has watched every game
 
-Top Story
+Write exactly five sections with these exact headers:
+The Lead
 Last Night
 On a Run
 Around the League
 Tonight
 
-Each section is prose only — no bullet points, no lists, no bold text within paragraphs. Two to four sentences per section maximum. Be specific with names, teams, and stats. If you do not have current data for a section say so briefly and move on — do not make up facts.`;
+Prose only. No bullet points. No bold text within paragraphs. Two to four sentences per section. Be specific. If you lack current data for a section say so briefly and move on. Never fabricate facts.`;
 
   const briefResponse = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
