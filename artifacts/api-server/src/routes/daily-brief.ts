@@ -50,7 +50,7 @@ function extractTextFromContent(
 
 function parseSections(text: string): BriefSections {
   const HEADERS = [
-    { key: "theLead",          pattern: /The Lead/i },
+    { key: "theLead",          pattern: /Top Story|The Lead/i },
     { key: "lastNight",        pattern: /Last Night/i },
     { key: "onARun",           pattern: /On a Run/i },
     { key: "aroundTheLeague",  pattern: /Around the League/i },
@@ -124,7 +124,7 @@ async function generateDailyBrief(): Promise<CachedBrief> {
 
 Write exactly five sections in this order. Use these exact section headers on their own line:
 
-The Lead
+Top Story
 Last Night
 On a Run
 Around the League

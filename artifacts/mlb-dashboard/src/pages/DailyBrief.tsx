@@ -18,7 +18,7 @@ interface BriefResponse {
 }
 
 const SECTIONS: { key: keyof BriefSections; label: string }[] = [
-  { key: "theLead",         label: "The Lead" },
+  { key: "theLead",         label: "Top Story" },
   { key: "lastNight",       label: "Last Night" },
   { key: "onARun",          label: "On a Run" },
   { key: "aroundTheLeague", label: "Around the League" },
