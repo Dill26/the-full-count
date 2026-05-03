@@ -1,0 +1,87 @@
+Add a new 5th navigation tab called "Daily Brief" 
+to the app.
+
+PAGE LAYOUT:
+Clean page with today's date displayed at the 
+top in small muted text.
+Below that a loading state while the AI generates 
+the brief.
+Once loaded display 5 sections in order:
+
+1. The Lead
+2. Last Night  
+3. On a Run
+4. Around the League
+5. Tonight
+
+Each section has a clean label and a paragraph 
+or two of text below it. No bullet points. 
+Prose only. Feels like reading a newspaper 
+column not a listicle.
+
+Same cream theme as the rest of the app.
+Card styling matching existing pages.
+
+AI INTEGRATION:
+Use the Anthropic Claude API to generate 
+the content. Use model claude-sonnet-4-20250514.
+The API key is already handled — do not 
+add one.
+
+Make two separate API calls:
+CALL 1 — Web search for current MLB data:
+Use the web_search tool to find:
+- Yesterday's MLB scores and results
+- Current MLB news and storylines
+- Any significant injuries or roster moves
+- Tonight's MLB schedule and notable matchups
+
+CALL 2 — Generate the brief:
+Pass the search results to Claude with 
+this exact system prompt:
+
+"You are a baseball beat reporter writing 
+the daily MLB briefing. You have watched 
+every game, read every transaction, and 
+know every storyline. Write with authority 
+and specificity. Never hedge. Never use 
+passive voice. Never say things like 
+'it remains to be seen' or 'worth noting' 
+or 'at the end of the day' or 'as the 
+season progresses.' Write like someone 
+who has opinions and is not afraid to 
+share them. Short sentences when something 
+is important. Longer sentences for context. 
+Sound like a person, not an algorithm.
+
+Write exactly five sections in this order. 
+Use these exact section headers:
+
+The Lead
+Last Night
+On a Run
+Around the League
+Tonight
+
+Each section is prose only — no bullet 
+points, no lists, no bold text within 
+paragraphs. Two to four sentences per 
+section maximum. Be specific with names, 
+teams, and stats. If you do not have 
+current data for a section say so briefly 
+and move on — do not make up facts."
+
+USER MESSAGE to Claude:
+"Write today's MLB Daily Brief using 
+these current facts: [insert search results]
+Today's date is [insert today's date]."
+
+CACHING:
+Generate the brief once per day and cache 
+it. If the user returns to the tab later 
+the same day show the cached version 
+instantly without re-generating.
+Add a small "Refresh" button in the top 
+right for users who want to force a new 
+generation.
+Show the timestamp of when it was generated

@@ -4,17 +4,19 @@ import Dashboard from "@/pages/Dashboard";
 import LeagueTrends from "@/pages/LeagueTrends";
 import MyPlayer from "@/pages/MyPlayer";
 import RecordWatch from "@/pages/RecordWatch";
+import DailyBrief from "@/pages/DailyBrief";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 
 const queryClient = new QueryClient();
 
-type Tab = "league" | "team" | "player" | "records";
+type Tab = "league" | "team" | "player" | "records" | "brief";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "league", label: "League Trends" },
   { id: "team", label: "Team Analysis" },
   { id: "player", label: "Player Analysis" },
   { id: "records", label: "Record Watch" },
+  { id: "brief", label: "Daily Brief" },
 ];
 
 function SunIcon({ size = 16 }: { size?: number }) {
@@ -181,6 +183,7 @@ function AppShell() {
           />
         )}
         {activeTab === "records" && <RecordWatch />}
+        {activeTab === "brief" && <DailyBrief />}
       </main>
     </div>
   );
