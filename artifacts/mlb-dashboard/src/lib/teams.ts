@@ -67,7 +67,7 @@ export const TEAM_COLORS: Record<number, string> = {
   121: "#002D72", // Mets
   143: "#E81828", // Phillies
   144: "#CE1141", // Braves
-  120: "#AB0003", // Nationals
+  120: "#14225A", // Nationals (navy — distinguishes from PHI/ATL red tones)
   146: "#00A3E0", // Marlins
   112: "#0E3386", // Cubs
   138: "#C41E3A", // Cardinals

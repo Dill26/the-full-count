@@ -264,8 +264,8 @@ export function WinLossTrend({ teamId }: Props) {
                       ? chartConfig.rivalSeries.map((r) => ({
                           label: r.label,
                           data: r.data,
-                          borderColor: hexToRgba(r.color, 0.5),
-                          borderWidth: 1,
+                          borderColor: r.color,
+                          borderWidth: 2,
                           fill: false,
                           pointRadius: 0,
                           tension: 0,
@@ -399,21 +399,21 @@ export function WinLossTrend({ teamId }: Props) {
                     <svg width="22" height="10" viewBox="0 0 22 10">
                       <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
                     </svg>
-                    <span style={{ color: "var(--t-secondary)", fontSize: "10px", fontWeight: 600 }}>
+                    <span style={{ color: "var(--t-primary)", fontSize: "11px", fontWeight: 700 }}>
                       {teamAbbr}
                     </span>
                   </div>
                   {/* Rivals */}
                   {rivals.map((r) => (
                     <div key={r.teamId} className="flex items-center gap-1.5">
-                      <svg width="18" height="10" viewBox="0 0 18 10">
+                      <svg width="20" height="10" viewBox="0 0 20 10">
                         <line
-                          x1="0" y1="5" x2="18" y2="5"
-                          stroke={hexToRgba(r.color, 0.65)}
-                          strokeWidth="1.5"
+                          x1="0" y1="5" x2="20" y2="5"
+                          stroke={r.color}
+                          strokeWidth="2"
                         />
                       </svg>
-                      <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
+                      <span style={{ color: "var(--t-secondary)", fontSize: "11px", fontWeight: 600 }}>
                         {r.abbreviation}
                       </span>
                     </div>
