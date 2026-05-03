@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,6 +12,7 @@ import { Line } from "react-chartjs-2";
 import { useTheme } from "@/context/ThemeContext";
 import { useWinLossTrend } from "@/hooks/useWinLossTrend";
 import { useDivisionTrends } from "@/hooks/useDivisionTrends";
+import { MLB_TEAMS } from "@/lib/teams";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -39,7 +40,6 @@ function fmtDate(dateStr: string): string {
   }
 }
 
-/** Convert a 6-digit hex color to rgba() with the given alpha (0–1). */
 function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace("#", "");
   const r = parseInt(h.slice(0, 2), 16);
@@ -50,8 +50,21 @@ function hexToRgba(hex: string, alpha: number): string {
 
 export function WinLossTrend({ teamId }: Props) {
   const { isDark } = useTheme();
+  const [divisionMode, setDivisionMode] = useState(false);
+
+  // Reset division mode when team changes
+  useEffect(() => {
+    setDivisionMode(false);
+  }, [teamId]);
+
   const { data, loading, error } = useWinLossTrend(teamId);
-  const { rivals, loading: rivalsLoading } = useDivisionTrends(teamId);
+  // Only fetch rivals when division mode is on; cached per teamId
+  const { rivals, loading: rivalsLoading } = useDivisionTrends(teamId, divisionMode);
+
+  const teamAbbr = useMemo(
+    () => MLB_TEAMS.find((t) => t.id === teamId)?.abbreviation ?? "—",
+    [teamId]
+  );
 
   const GOLD       = isDark ? GOLD_DARK  : GOLD_LIGHT;
   const GOLD_MUTED = isDark ? "rgba(200,169,110,0.35)" : "rgba(138,106,46,0.35)";
@@ -67,7 +80,6 @@ export function WinLossTrend({ teamId }: Props) {
     const labels = pts.map((p) => String(p.gameNumber));
     const n = labels.length;
 
-    // Build rival series padded with null beyond their last game
     const rivalSeries = rivals.map((r) => ({
       label: r.abbreviation,
       color: r.color,
@@ -112,15 +124,7 @@ export function WinLossTrend({ teamId }: Props) {
 
   if (loading) {
     return (
-      <div
-        style={{
-          ...cardStyle,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "80px",
-        }}
-      >
+      <div style={{ ...cardStyle, display: "flex", alignItems: "center", justifyContent: "center", height: "80px" }}>
         <div
           className="w-6 h-6 border-2 rounded-full animate-spin"
           style={{ borderColor: "var(--t-gold-border)", borderTopColor: "var(--t-win)" }}
@@ -140,49 +144,72 @@ export function WinLossTrend({ teamId }: Props) {
   return (
     <div style={cardStyle}>
       {/* ── Header ── */}
-      <div
-        className="px-6 pt-5 pb-4"
-        style={{ borderBottom: "0.5px solid var(--t-divider)" }}
-      >
+      <div className="px-6 pt-5 pb-4" style={{ borderBottom: "0.5px solid var(--t-divider)" }}>
         <div className="flex items-start justify-between gap-4">
+          {/* Left: title + subtitle */}
           <div>
             <p style={{ ...labelStyle, marginBottom: "4px" }}>
               Win/Loss Trend — 2026 Season
             </p>
             <p style={{ color: "var(--t-secondary)", fontSize: "11px", lineHeight: 1.4 }}>
-              Cumulative winning percentage game by game.{" "}
-              <span style={{ color: "rgba(34,197,94,0.9)" }}>Green = above .500</span>
-              {", "}
-              <span style={{ color: "rgba(239,68,68,0.9)" }}>Red = below .500</span>
+              {divisionMode ? (
+                "Division Win% comparison — game by game."
+              ) : (
+                <>
+                  Cumulative winning percentage game by game.{" "}
+                  <span style={{ color: "rgba(34,197,94,0.9)" }}>Green = above .500</span>
+                  {", "}
+                  <span style={{ color: "rgba(239,68,68,0.9)" }}>Red = below .500</span>
+                </>
+              )}
             </p>
           </div>
 
-          {proj && (
-            <div className="text-right shrink-0">
-              <p style={{ ...labelStyle, marginBottom: "3px" }}>Projected</p>
-              <p
-                style={{
+          {/* Right: Division Picture toggle + Projected record */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={() => setDivisionMode((v) => !v)}
+              aria-pressed={divisionMode}
+              className="px-3 py-1 rounded text-xs font-semibold transition-colors"
+              style={
+                divisionMode
+                  ? { backgroundColor: "var(--t-gold-bg)", color: "var(--t-win)", border: "1px solid var(--t-gold-border)" }
+                  : { backgroundColor: "transparent", color: "var(--t-secondary)", border: "1px solid var(--t-card-border)" }
+              }
+            >
+              Division Picture
+            </button>
+
+            {proj && (
+              <div className="text-right">
+                <p style={{ ...labelStyle, marginBottom: "3px" }}>Projected</p>
+                <p style={{
                   color: GOLD,
                   fontSize: "14px",
                   fontWeight: 700,
                   letterSpacing: "0.02em",
                   fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {proj.w}–{proj.l}
-              </p>
-            </div>
-          )}
+                }}>
+                  {proj.w}–{proj.l}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* ── Chart ── */}
       <div className="px-4 pt-4 pb-5">
+        {/* Division mode loading spinner overlay */}
+        {divisionMode && rivalsLoading && (
+          <div className="flex items-center gap-2 mb-3 px-1" style={{ color: "var(--t-secondary)", fontSize: "11px" }}>
+            <div className="w-3 h-3 border border-t-transparent rounded-full animate-spin" style={{ borderColor: "var(--t-gold-border)", borderTopColor: "transparent" }} />
+            Loading division data…
+          </div>
+        )}
+
         {!chartConfig ? (
-          <div
-            className="py-12 text-center text-sm"
-            style={{ color: "var(--t-secondary)" }}
-          >
+          <div className="py-12 text-center text-sm" style={{ color: "var(--t-secondary)" }}>
             No regular season games played yet.
           </div>
         ) : (
@@ -192,31 +219,34 @@ export function WinLossTrend({ teamId }: Props) {
                 data={{
                   labels: chartConfig.labels,
                   datasets: [
-                    // Green fill — area above .500
-                    {
-                      label: "__above",
-                      data: chartConfig.aboveData,
-                      borderWidth: 0,
-                      backgroundColor: "rgba(34,197,94,0.2)",
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      fill: { value: 0.5 } as any,
-                      pointRadius: 0,
-                      tension: 0,
-                      order: 5,
-                    },
-                    // Red fill — area below .500
-                    {
-                      label: "__below",
-                      data: chartConfig.belowData,
-                      borderWidth: 0,
-                      backgroundColor: "rgba(239,68,68,0.2)",
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      fill: { value: 0.5 } as any,
-                      pointRadius: 0,
-                      tension: 0,
-                      order: 6,
-                    },
-                    // Dashed .500 baseline
+                    // Green/red fills — single-team mode only
+                    ...(!divisionMode
+                      ? [
+                          {
+                            label: "__above",
+                            data: chartConfig.aboveData,
+                            borderWidth: 0,
+                            backgroundColor: "rgba(34,197,94,0.2)",
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            fill: { value: 0.5 } as any,
+                            pointRadius: 0,
+                            tension: 0,
+                            order: 5,
+                          },
+                          {
+                            label: "__below",
+                            data: chartConfig.belowData,
+                            borderWidth: 0,
+                            backgroundColor: "rgba(239,68,68,0.2)",
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            fill: { value: 0.5 } as any,
+                            pointRadius: 0,
+                            tension: 0,
+                            order: 6,
+                          },
+                        ]
+                      : []),
+                    // Dashed .500 baseline — always shown
                     {
                       label: "__baseline",
                       data: chartConfig.baseline,
@@ -229,19 +259,21 @@ export function WinLossTrend({ teamId }: Props) {
                       tension: 0,
                       order: 10,
                     },
-                    // Division rival lines — thin, team color at 60% opacity, no fill
-                    ...chartConfig.rivalSeries.map((r) => ({
-                      label: r.label,
-                      data: r.data,
-                      borderColor: hexToRgba(r.color, 0.6),
-                      borderWidth: 1,
-                      fill: false,
-                      pointRadius: 0,
-                      tension: 0,
-                      spanGaps: false,
-                      order: 3,
-                    })),
-                    // Main gold win% line — drawn on top
+                    // Division rival lines — division mode only
+                    ...(divisionMode
+                      ? chartConfig.rivalSeries.map((r) => ({
+                          label: r.label,
+                          data: r.data,
+                          borderColor: hexToRgba(r.color, 0.5),
+                          borderWidth: 1,
+                          fill: false,
+                          pointRadius: 0,
+                          tension: 0,
+                          spanGaps: false,
+                          order: 3,
+                        }))
+                      : []),
+                    // Main gold win% line — always on top
                     {
                       label: "Win%",
                       data: chartConfig.winPcts,
@@ -267,11 +299,9 @@ export function WinLossTrend({ teamId }: Props) {
                       bodyColor: tooltipBody,
                       padding: 10,
                       cornerRadius: 6,
-                      // Hide internal fill/baseline datasets; show main + rivals
                       filter: (item) =>
                         !String(item.dataset.label ?? "").startsWith("__"),
                       itemSort: (a, b) => {
-                        // Main team always first
                         if (a.dataset.label === "Win%") return -1;
                         if (b.dataset.label === "Win%") return 1;
                         return (b.parsed.y ?? 0) - (a.parsed.y ?? 0);
@@ -281,10 +311,23 @@ export function WinLossTrend({ teamId }: Props) {
                           const idx = items[0]?.dataIndex ?? 0;
                           const pt = chartConfig.points[idx];
                           if (!pt) return `Game ${idx + 1}`;
-                          return `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`;
+                          return divisionMode
+                            ? `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`
+                            : `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`;
                         },
                         label(ctx) {
                           const idx = ctx.dataIndex;
+                          if (divisionMode) {
+                            // Compact format for all teams in division mode
+                            const v = ctx.parsed.y;
+                            if (v == null) return "";
+                            const abbr =
+                              ctx.dataset.label === "Win%"
+                                ? teamAbbr
+                                : ctx.dataset.label;
+                            return `  ${abbr}: ${fmtWinPct(v)}`;
+                          }
+                          // Default: detailed info for selected team only
                           if (ctx.dataset.label === "Win%") {
                             const pt = chartConfig.points[idx];
                             if (!pt) return "";
@@ -294,13 +337,10 @@ export function WinLossTrend({ teamId }: Props) {
                               `  Record: ${pt.wins}–${pt.losses}  ·  Win%: ${fmtWinPct(pt.winPct)}`,
                             ];
                           }
-                          // Rival line: compact single line
-                          const v = ctx.parsed.y;
-                          if (v == null) return "";
-                          return `  ${ctx.dataset.label}: ${fmtWinPct(v)}`;
+                          return "";
                         },
                         labelColor(ctx) {
-                          if (ctx.dataset.label === "Win%") {
+                          if (!divisionMode && ctx.dataset.label === "Win%") {
                             const idx = ctx.dataIndex;
                             const pt = chartConfig.points[idx];
                             const isWin = pt?.result === "W";
@@ -309,8 +349,10 @@ export function WinLossTrend({ teamId }: Props) {
                               : "rgba(239,68,68,0.85)";
                             return { borderColor: c, backgroundColor: c };
                           }
-                          // Rival: use its border color
-                          const c = ctx.dataset.borderColor as string;
+                          const c =
+                            ctx.dataset.label === "Win%"
+                              ? GOLD
+                              : (ctx.dataset.borderColor as string);
                           return { borderColor: c, backgroundColor: c };
                         },
                       },
@@ -349,50 +391,67 @@ export function WinLossTrend({ teamId }: Props) {
 
             {/* ── Legend row ── */}
             <div className="flex items-center gap-4 mt-3 px-1 flex-wrap">
-              {/* Main team line */}
-              <div className="flex items-center gap-1.5">
-                <svg width="22" height="10" viewBox="0 0 22 10">
-                  <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
-                </svg>
-                <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>Win%</span>
-              </div>
-
-              {/* .500 baseline */}
-              <div className="flex items-center gap-1.5">
-                <svg width="22" height="10" viewBox="0 0 22 10">
-                  <line
-                    x1="0" y1="5" x2="22" y2="5"
-                    stroke={GOLD_MUTED}
-                    strokeWidth="1.5"
-                    strokeDasharray="5,3"
-                  />
-                </svg>
-                <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>.500</span>
-              </div>
-
-              {/* Division rival lines */}
-              {!rivalsLoading &&
-                rivals.map((r) => (
-                  <div key={r.teamId} className="flex items-center gap-1.5">
-                    <svg width="18" height="10" viewBox="0 0 18 10">
-                      <line
-                        x1="0" y1="5" x2="18" y2="5"
-                        stroke={hexToRgba(r.color, 0.7)}
-                        strokeWidth="1.5"
-                      />
+              {divisionMode ? (
+                // Division mode: show all team abbreviations
+                <>
+                  {/* Selected team */}
+                  <div className="flex items-center gap-1.5">
+                    <svg width="22" height="10" viewBox="0 0 22 10">
+                      <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
                     </svg>
-                    <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
-                      {r.abbreviation}
+                    <span style={{ color: "var(--t-secondary)", fontSize: "10px", fontWeight: 600 }}>
+                      {teamAbbr}
                     </span>
                   </div>
-                ))}
+                  {/* Rivals */}
+                  {rivals.map((r) => (
+                    <div key={r.teamId} className="flex items-center gap-1.5">
+                      <svg width="18" height="10" viewBox="0 0 18 10">
+                        <line
+                          x1="0" y1="5" x2="18" y2="5"
+                          stroke={hexToRgba(r.color, 0.65)}
+                          strokeWidth="1.5"
+                        />
+                      </svg>
+                      <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
+                        {r.abbreviation}
+                      </span>
+                    </div>
+                  ))}
+                  {/* .500 baseline */}
+                  <div className="flex items-center gap-1.5">
+                    <svg width="18" height="10" viewBox="0 0 18 10">
+                      <line x1="0" y1="5" x2="18" y2="5" stroke={GOLD_MUTED} strokeWidth="1.5" strokeDasharray="5,3" />
+                    </svg>
+                    <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>.500</span>
+                  </div>
+                </>
+              ) : (
+                // Default mode: Win% + .500 baseline
+                <>
+                  <div className="flex items-center gap-1.5">
+                    <svg width="22" height="10" viewBox="0 0 22 10">
+                      <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
+                    </svg>
+                    <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>Win%</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <svg width="22" height="10" viewBox="0 0 22 10">
+                      <line
+                        x1="0" y1="5" x2="22" y2="5"
+                        stroke={GOLD_MUTED}
+                        strokeWidth="1.5"
+                        strokeDasharray="5,3"
+                      />
+                    </svg>
+                    <span style={{ color: "var(--t-secondary)", fontSize: "10px" }}>.500</span>
+                  </div>
+                </>
+              )}
 
-              {/* Current record — pushed to far right */}
+              {/* Current record — always right-aligned */}
               {data && (
-                <span
-                  className="ml-auto"
-                  style={{ color: "var(--t-secondary)", fontSize: "10px" }}
-                >
+                <span className="ml-auto" style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
                   {data.currentWins}–{data.currentLosses} through Game {data.points.length}
                 </span>
               )}

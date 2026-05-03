@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getDivisionRivals, MLB_TEAMS, TEAM_COLORS } from "@/lib/teams";
 
 export interface RivalPoint {
@@ -71,25 +71,35 @@ function processSchedule(
   });
 }
 
-export function useDivisionTrends(teamId: number | null) {
+/**
+ * Lazily fetches division rival trends only when `enabled` is true.
+ * Caches the result for the current teamId — toggling enabled off/on
+ * does NOT re-fetch. Cache resets automatically when teamId changes.
+ */
+export function useDivisionTrends(teamId: number | null, enabled: boolean) {
   const [rivals, setRivals] = useState<RivalTrend[]>([]);
   const [loading, setLoading] = useState(false);
+  // Tracks which teamId has already been fetched so we don't re-fetch on toggle
+  const fetchedForRef = useRef<number | null>(null);
 
+  // Clear cache + rivals whenever the selected team changes
   useEffect(() => {
-    if (!teamId) {
-      setRivals([]);
-      return;
-    }
+    fetchedForRef.current = null;
+    setRivals([]);
+    setLoading(false);
+  }, [teamId]);
+
+  // Fetch only when enabled, and only if not already cached for this teamId
+  useEffect(() => {
+    if (!teamId || !enabled) return;
+    if (fetchedForRef.current === teamId) return; // already in state
 
     const rivalIds = getDivisionRivals(teamId);
-    if (rivalIds.length === 0) {
-      setRivals([]);
-      return;
-    }
+    if (rivalIds.length === 0) return;
 
     let cancelled = false;
+    fetchedForRef.current = teamId;
     setLoading(true);
-    setRivals([]);
 
     const today = new Date().toISOString().slice(0, 10);
 
@@ -130,7 +140,7 @@ export function useDivisionTrends(teamId: number | null) {
     return () => {
       cancelled = true;
     };
-  }, [teamId]);
+  }, [teamId, enabled]);
 
   return { rivals, loading };
 }
