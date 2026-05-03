@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,7 +12,7 @@ import { Line } from "react-chartjs-2";
 import { useTheme } from "@/context/ThemeContext";
 import { useWinLossTrend } from "@/hooks/useWinLossTrend";
 import { useDivisionTrends } from "@/hooks/useDivisionTrends";
-import { MLB_TEAMS } from "@/lib/teams";
+import { MLB_TEAMS, TEAM_COLORS } from "@/lib/teams";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -48,22 +48,41 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+// HOVER_THRESHOLD: max pixel distance from a line to trigger hover highlight
+const HOVER_THRESHOLD = 40;
+
 export function WinLossTrend({ teamId }: Props) {
   const { isDark } = useTheme();
   const [divisionMode, setDivisionMode] = useState(false);
+  // Label of the dataset the mouse is currently closest to (division mode only)
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  // Ref to the Chart.js instance for reading dataset pixel positions
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const chartRef = useRef<ChartJS<"line"> | null>(null) as any;
 
-  // Reset division mode when team changes
+  // Reset division mode + active hover when team changes
   useEffect(() => {
     setDivisionMode(false);
+    setActiveLabel(null);
   }, [teamId]);
 
+  // Clear hover when division mode turns off
+  useEffect(() => {
+    if (!divisionMode) setActiveLabel(null);
+  }, [divisionMode]);
+
   const { data, loading, error } = useWinLossTrend(teamId);
-  // Only fetch rivals when division mode is on; cached per teamId
   const { rivals, loading: rivalsLoading } = useDivisionTrends(teamId, divisionMode);
 
   const teamAbbr = useMemo(
     () => MLB_TEAMS.find((t) => t.id === teamId)?.abbreviation ?? "—",
     [teamId]
+  );
+
+  // Primary team color used in division mode (not gold)
+  const teamColor = useMemo(
+    () => TEAM_COLORS[teamId] ?? (isDark ? GOLD_DARK : GOLD_LIGHT),
+    [teamId, isDark]
   );
 
   const GOLD       = isDark ? GOLD_DARK  : GOLD_LIGHT;
@@ -106,6 +125,73 @@ export function WinLossTrend({ teamId }: Props) {
     return { w: projW, l: 162 - projW };
   }, [data]);
 
+  // ── Hover handlers (division mode only) ─────────────────────────────────────
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!divisionMode) return;
+      const chart = chartRef.current;
+      if (!chart || !chart.canvas) return;
+
+      const rect = chart.canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      // Map pixel X to data index
+      const xScale = chart.scales?.x;
+      if (!xScale) return;
+      const xVal = xScale.getValueForPixel(mouseX);
+      if (xVal == null) return;
+      const maxIdx = (chartConfig?.winPcts.length ?? 1) - 1;
+      const dataIdx = Math.max(0, Math.min(Math.round(Number(xVal)), maxIdx));
+
+      let closestLabel: string | null = null;
+      let closestDist = HOVER_THRESHOLD;
+
+      chart.data.datasets.forEach((ds: { label?: string }, i: number) => {
+        const label = ds.label ?? "";
+        if (label.startsWith("__")) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const meta = (chart as any).getDatasetMeta(i);
+        const point = meta?.data?.[dataIdx];
+        if (!point) return;
+        const dist = Math.abs(point.y - mouseY);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestLabel = label;
+        }
+      });
+
+      setActiveLabel((prev) => (prev === closestLabel ? prev : closestLabel));
+    },
+    [divisionMode, chartConfig]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    setActiveLabel(null);
+  }, []);
+
+  // ── Dataset style helpers (division mode) ────────────────────────────────────
+  // isFocused: true when this dataset is the one being highlighted
+  // isDimmed:  true when another dataset is being highlighted
+  function divisionDatasetStyle(label: string, color: string, isSelectedTeam: boolean) {
+    const isFocused = activeLabel === null
+      ? isSelectedTeam          // default: selected team is "focus"
+      : activeLabel === label;  // hover: the hovered line is focus
+    const isDimmed = activeLabel !== null && activeLabel !== label;
+
+    return {
+      borderColor: isDimmed ? hexToRgba(color, 0.25) : color,
+      borderWidth: isFocused ? 3 : isDimmed ? 1 : (isSelectedTeam ? 3 : 2),
+      // Selected team: always solid. Rivals: solid when focused, dashed otherwise.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      borderDash: (!isSelectedTeam && !isFocused ? [6, 4] : []) as any,
+      pointRadius: isFocused ? 3 : 0,
+      pointHoverRadius: isFocused ? 4 : 0,
+      pointBackgroundColor: color,
+      pointBorderColor: color,
+    };
+  }
+
   const cardStyle: React.CSSProperties = {
     backgroundColor: "var(--t-card)",
     border: "1px solid var(--t-card-border)",
@@ -146,14 +232,13 @@ export function WinLossTrend({ teamId }: Props) {
       {/* ── Header ── */}
       <div className="px-6 pt-5 pb-4" style={{ borderBottom: "0.5px solid var(--t-divider)" }}>
         <div className="flex items-start justify-between gap-4">
-          {/* Left: title + subtitle */}
           <div>
             <p style={{ ...labelStyle, marginBottom: "4px" }}>
               Win/Loss Trend — 2026 Season
             </p>
             <p style={{ color: "var(--t-secondary)", fontSize: "11px", lineHeight: 1.4 }}>
               {divisionMode ? (
-                "Division Win% comparison — game by game."
+                "Division Win% comparison — game by game. Hover to focus a team."
               ) : (
                 <>
                   Cumulative winning percentage game by game.{" "}
@@ -165,7 +250,6 @@ export function WinLossTrend({ teamId }: Props) {
             </p>
           </div>
 
-          {/* Right: Division Picture toggle + Projected record */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => setDivisionMode((v) => !v)}
@@ -200,7 +284,6 @@ export function WinLossTrend({ teamId }: Props) {
 
       {/* ── Chart ── */}
       <div className="px-4 pt-4 pb-5">
-        {/* Division mode loading spinner overlay */}
         {divisionMode && rivalsLoading && (
           <div className="flex items-center gap-2 mb-3 px-1" style={{ color: "var(--t-secondary)", fontSize: "11px" }}>
             <div className="w-3 h-3 border border-t-transparent rounded-full animate-spin" style={{ borderColor: "var(--t-gold-border)", borderTopColor: "transparent" }} />
@@ -214,12 +297,18 @@ export function WinLossTrend({ teamId }: Props) {
           </div>
         ) : (
           <>
-            <div style={{ height: "220px" }}>
+            {/* Wrap in a div that captures mouse events for hover tracking */}
+            <div
+              style={{ height: "220px" }}
+              onMouseMove={divisionMode ? handleMouseMove : undefined}
+              onMouseLeave={divisionMode ? handleMouseLeave : undefined}
+            >
               <Line
+                ref={chartRef}
                 data={{
                   labels: chartConfig.labels,
                   datasets: [
-                    // Green/red fills — single-team mode only
+                    // ── Single-team mode: green/red fills ──────────────────────
                     ...(!divisionMode
                       ? [
                           {
@@ -246,7 +335,8 @@ export function WinLossTrend({ teamId }: Props) {
                           },
                         ]
                       : []),
-                    // Dashed .500 baseline — always shown
+
+                    // ── .500 baseline — always ──────────────────────────────────
                     {
                       label: "__baseline",
                       data: chartConfig.baseline,
@@ -259,37 +349,53 @@ export function WinLossTrend({ teamId }: Props) {
                       tension: 0,
                       order: 10,
                     },
-                    // Division rival lines — division mode only
+
+                    // ── Division mode: rival lines (dashed, hover-aware) ────────
                     ...(divisionMode
-                      ? chartConfig.rivalSeries.map((r) => ({
-                          label: r.label,
-                          data: r.data,
-                          borderColor: r.color,
-                          borderWidth: 2,
+                      ? chartConfig.rivalSeries.map((r) => {
+                          const s = divisionDatasetStyle(r.label, r.color, false);
+                          return {
+                            label: r.label,
+                            data: r.data,
+                            ...s,
+                            fill: false,
+                            tension: 0,
+                            spanGaps: false,
+                            order: 3,
+                          };
+                        })
+                      : []),
+
+                    // ── Main line ───────────────────────────────────────────────
+                    divisionMode
+                      ? (() => {
+                          const s = divisionDatasetStyle("Win%", teamColor, true);
+                          return {
+                            label: "Win%",
+                            data: chartConfig.winPcts,
+                            ...s,
+                            fill: false,
+                            tension: 0,
+                            order: 1,
+                          };
+                        })()
+                      : {
+                          label: "Win%",
+                          data: chartConfig.winPcts,
+                          borderColor: GOLD,
+                          borderWidth: 2.5,
                           fill: false,
                           pointRadius: 0,
                           tension: 0,
-                          spanGaps: false,
-                          order: 3,
-                        }))
-                      : []),
-                    // Main gold win% line — always on top
-                    {
-                      label: "Win%",
-                      data: chartConfig.winPcts,
-                      borderColor: GOLD,
-                      borderWidth: 2.5,
-                      fill: false,
-                      pointRadius: 0,
-                      tension: 0,
-                      order: 1,
-                    },
+                          order: 1,
+                        },
                   ],
                 }}
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  animation: { duration: 400 },
+                  // Instant updates in division mode for responsive hover; animated in default mode
+                  animation: { duration: divisionMode ? 0 : 400 },
                   interaction: { mode: "index", intersect: false },
                   plugins: {
                     legend: { display: false },
@@ -299,8 +405,15 @@ export function WinLossTrend({ teamId }: Props) {
                       bodyColor: tooltipBody,
                       padding: 10,
                       cornerRadius: 6,
-                      filter: (item) =>
-                        !String(item.dataset.label ?? "").startsWith("__"),
+                      filter: (item) => {
+                        const lbl = String(item.dataset.label ?? "");
+                        if (lbl.startsWith("__")) return false;
+                        // In division mode with an active hover, only show that team
+                        if (divisionMode && activeLabel !== null) {
+                          return lbl === activeLabel;
+                        }
+                        return true;
+                      },
                       itemSort: (a, b) => {
                         if (a.dataset.label === "Win%") return -1;
                         if (b.dataset.label === "Win%") return 1;
@@ -311,24 +424,25 @@ export function WinLossTrend({ teamId }: Props) {
                           const idx = items[0]?.dataIndex ?? 0;
                           const pt = chartConfig.points[idx];
                           if (!pt) return `Game ${idx + 1}`;
-                          return divisionMode
-                            ? `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`
-                            : `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`;
+                          return `Game ${pt.gameNumber}  ·  ${fmtDate(pt.date)}`;
                         },
                         label(ctx) {
                           const idx = ctx.dataIndex;
+                          const lbl = ctx.dataset.label ?? "";
+
                           if (divisionMode) {
-                            // Compact format for all teams in division mode
                             const v = ctx.parsed.y;
                             if (v == null) return "";
-                            const abbr =
-                              ctx.dataset.label === "Win%"
-                                ? teamAbbr
-                                : ctx.dataset.label;
+                            const abbr = lbl === "Win%" ? teamAbbr : lbl;
+                            // When hovering a rival, show a bit more context
+                            if (activeLabel && activeLabel !== "Win%" && lbl === activeLabel) {
+                              return `  ${abbr}: ${fmtWinPct(v)}`;
+                            }
                             return `  ${abbr}: ${fmtWinPct(v)}`;
                           }
-                          // Default: detailed info for selected team only
-                          if (ctx.dataset.label === "Win%") {
+
+                          // Default mode: detailed game info for selected team
+                          if (lbl === "Win%") {
                             const pt = chartConfig.points[idx];
                             if (!pt) return "";
                             const loc = pt.isHome ? "vs" : "@";
@@ -340,19 +454,17 @@ export function WinLossTrend({ teamId }: Props) {
                           return "";
                         },
                         labelColor(ctx) {
-                          if (!divisionMode && ctx.dataset.label === "Win%") {
+                          const lbl = ctx.dataset.label ?? "";
+                          if (!divisionMode && lbl === "Win%") {
                             const idx = ctx.dataIndex;
                             const pt = chartConfig.points[idx];
                             const isWin = pt?.result === "W";
-                            const c = isWin
-                              ? "rgba(34,197,94,0.85)"
-                              : "rgba(239,68,68,0.85)";
+                            const c = isWin ? "rgba(34,197,94,0.85)" : "rgba(239,68,68,0.85)";
                             return { borderColor: c, backgroundColor: c };
                           }
-                          const c =
-                            ctx.dataset.label === "Win%"
-                              ? GOLD
-                              : (ctx.dataset.borderColor as string);
+                          const c = lbl === "Win%"
+                            ? (divisionMode ? teamColor : GOLD)
+                            : (ctx.dataset.borderColor as string);
                           return { borderColor: c, backgroundColor: c };
                         },
                       },
@@ -392,25 +504,27 @@ export function WinLossTrend({ teamId }: Props) {
             {/* ── Legend row ── */}
             <div className="flex items-center gap-4 mt-3 px-1 flex-wrap">
               {divisionMode ? (
-                // Division mode: show all team abbreviations
                 <>
-                  {/* Selected team */}
+                  {/* Selected team — solid swatch + dot */}
                   <div className="flex items-center gap-1.5">
-                    <svg width="22" height="10" viewBox="0 0 22 10">
-                      <line x1="0" y1="5" x2="22" y2="5" stroke={GOLD} strokeWidth="2.5" />
+                    <svg width="28" height="10" viewBox="0 0 28 10">
+                      <line x1="0" y1="5" x2="28" y2="5" stroke={teamColor} strokeWidth="3" />
+                      <circle cx="14" cy="5" r="3" fill={teamColor} />
                     </svg>
                     <span style={{ color: "var(--t-primary)", fontSize: "11px", fontWeight: 700 }}>
                       {teamAbbr}
                     </span>
                   </div>
-                  {/* Rivals */}
+
+                  {/* Rivals — dashed swatch */}
                   {rivals.map((r) => (
                     <div key={r.teamId} className="flex items-center gap-1.5">
-                      <svg width="20" height="10" viewBox="0 0 20 10">
+                      <svg width="24" height="10" viewBox="0 0 24 10">
                         <line
-                          x1="0" y1="5" x2="20" y2="5"
+                          x1="0" y1="5" x2="24" y2="5"
                           stroke={r.color}
                           strokeWidth="2"
+                          strokeDasharray="5,3"
                         />
                       </svg>
                       <span style={{ color: "var(--t-secondary)", fontSize: "11px", fontWeight: 600 }}>
@@ -418,6 +532,7 @@ export function WinLossTrend({ teamId }: Props) {
                       </span>
                     </div>
                   ))}
+
                   {/* .500 baseline */}
                   <div className="flex items-center gap-1.5">
                     <svg width="18" height="10" viewBox="0 0 18 10">
@@ -427,7 +542,6 @@ export function WinLossTrend({ teamId }: Props) {
                   </div>
                 </>
               ) : (
-                // Default mode: Win% + .500 baseline
                 <>
                   <div className="flex items-center gap-1.5">
                     <svg width="22" height="10" viewBox="0 0 22 10">
@@ -449,7 +563,6 @@ export function WinLossTrend({ teamId }: Props) {
                 </>
               )}
 
-              {/* Current record — always right-aligned */}
               {data && (
                 <span className="ml-auto" style={{ color: "var(--t-secondary)", fontSize: "10px" }}>
                   {data.currentWins}–{data.currentLosses} through Game {data.points.length}
