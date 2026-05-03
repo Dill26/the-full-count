@@ -37,7 +37,7 @@ export function getMostRecentSeason(): number {
 
 async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; coldest: TeamL10[] }> {
   const res = await fetch(
-    `https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason&hydrate=team,records`
+    `https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`
   );
   if (!res.ok) throw new Error("Failed to fetch standings");
   const data = await res.json();
@@ -45,22 +45,28 @@ async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; 
   const teams: TeamL10[] = [];
   for (const division of data.records ?? []) {
     for (const teamRecord of division.teamRecords ?? []) {
-      const l10 = teamRecord.records?.splitRecords?.find(
-        (r: { type: string }) => r.type === "lastTen"
-      );
-      if (l10) {
-        teams.push({
-          teamId: teamRecord.team.id,
-          teamName: teamRecord.team.name,
-          wins: l10.wins,
-          losses: l10.losses,
-        });
-      }
+      // The standard standings response includes splitRecords with a "lastTen" entry —
+      // this is MLB's official L10 record, not a manual calculation.
+      const splitRecords: Array<{ type: string; wins: number; losses: number }> =
+        teamRecord.records?.splitRecords ?? [];
+      const l10 = splitRecords.find((r) => r.type === "lastTen");
+      if (!l10) continue;
+      teams.push({
+        teamId: teamRecord.team.id,
+        teamName: teamRecord.team.name,
+        wins: l10.wins,
+        losses: l10.losses,
+      });
     }
   }
 
+  // Sort all 30 teams by L10 wins (desc), then fewest L10 losses as tiebreak
   const sorted = [...teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses);
-  return { hottest: sorted.slice(0, 5), coldest: sorted.slice(-5).reverse() };
+  // Top 5 = hottest; bottom 5 reversed so coldest (#1) = fewest wins
+  return {
+    hottest: sorted.slice(0, 5),
+    coldest: sorted.slice(-5).reverse(),
+  };
 }
 
 function formatHitValue(sortStat: string, stat: Record<string, string>): string {
