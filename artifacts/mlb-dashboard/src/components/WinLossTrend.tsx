@@ -251,18 +251,46 @@ export function WinLossTrend({ teamId }: Props) {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={() => setDivisionMode((v) => !v)}
-              aria-pressed={divisionMode}
-              className="px-3 py-1 rounded text-xs font-semibold transition-colors"
-              style={
-                divisionMode
-                  ? { backgroundColor: "var(--t-gold-bg)", color: "var(--t-win)", border: "1px solid var(--t-gold-border)" }
-                  : { backgroundColor: "transparent", color: "var(--t-secondary)", border: "1px solid var(--t-card-border)" }
-              }
-            >
-              Division Picture
-            </button>
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <span style={{ color: "var(--t-secondary)", fontSize: "11px", fontWeight: 600 }}>
+                Division Picture
+              </span>
+              {/* Toggle track */}
+              <button
+                role="switch"
+                aria-checked={divisionMode}
+                onClick={() => setDivisionMode((v) => !v)}
+                style={{
+                  position: "relative",
+                  width: "36px",
+                  height: "20px",
+                  borderRadius: "10px",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  transition: "background 0.2s",
+                  backgroundColor: divisionMode
+                    ? (isDark ? GOLD_DARK : GOLD_LIGHT)
+                    : (isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.15)"),
+                  flexShrink: 0,
+                }}
+              >
+                {/* Toggle thumb */}
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "2px",
+                    left: divisionMode ? "18px" : "2px",
+                    width: "16px",
+                    height: "16px",
+                    borderRadius: "50%",
+                    backgroundColor: "#fff",
+                    transition: "left 0.2s",
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
+                  }}
+                />
+              </button>
+            </label>
 
             {proj && (
               <div className="text-right">
