@@ -244,21 +244,23 @@ export default function LeagueLandscape() {
         }
       }
 
-      // Try team ERA (best-effort — falls back to "—" if unavailable)
+      // Fetch team ERA per-team in parallel using the correct individual endpoint
       const eraMap: Record<number, string> = {};
-      try {
-        const eraRes = await fetch(
-          `https://statsapi.mlb.com/api/v1/stats/teams?season=${season}&group=pitching&stats=season&leagueIds=103,104`
-        );
-        if (eraRes.ok) {
-          const eraJson = await eraRes.json();
-          for (const split of eraJson.stats?.[0]?.splits ?? []) {
-            const tid = split.team?.id as number | undefined;
-            const era = split.stat?.era as string | undefined;
-            if (tid != null && era) eraMap[tid] = parseFloat(era).toFixed(2);
-          }
-        }
-      } catch { /* ERA unavailable */ }
+      await Promise.all(
+        MLB_TEAMS.map(async (team) => {
+          try {
+            const res = await fetch(
+              `https://statsapi.mlb.com/api/v1/teams/${team.id}/stats?stats=season&group=pitching&season=${season}`
+            );
+            if (!res.ok) return;
+            const json = await res.json();
+            for (const split of json.stats?.[0]?.splits ?? []) {
+              const era = split.stat?.era as string | undefined;
+              if (era) eraMap[team.id] = parseFloat(era).toFixed(2);
+            }
+          } catch { /* ignore per-team ERA failures */ }
+        })
+      );
 
       const pts: LandscapePoint[] = [];
       for (const mlbTeam of MLB_TEAMS) {
