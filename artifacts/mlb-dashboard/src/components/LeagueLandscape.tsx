@@ -24,10 +24,10 @@ const SOS_RANKS: Record<string, number> = {
   HOU: 26, PHI: 27, MIN: 28, KC: 29,  CLE: 30,
 };
 
-// Bubble radius = max(16, 6 + ((31 - rank) / 30) * 10)
-// Floor of 16px; harder schedules remain larger.
+// Bubble radius = max(12, 8 + ((31 - rank) / 30) * 16)
+// Rank 1 (hardest) ≈ 24px  |  Rank 15 ≈ 16px  |  Rank 30 = 12px
 function sosRadius(rank: number): number {
-  return Math.max(16, 6 + ((31 - rank) / 30) * 10);
+  return Math.max(12, 8 + ((31 - rank) / 30) * 16);
 }
 
 // ── Hardcoded payroll tiers ───────────────────────────────────────────────────
