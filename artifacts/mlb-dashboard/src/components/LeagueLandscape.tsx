@@ -40,7 +40,7 @@ const TIER_COLORS: Record<number, string> = {
 
 const TIER_TEXT_COLORS: Record<number, string> = {
   1: "#ffffff",
-  2: "#3a2800",
+  2: "#ffffff",
   3: "#ffffff",
   4: "#ffffff",
 };
@@ -175,10 +175,15 @@ function makeQuadrantPlugin(isDark: boolean): Plugin<"bubble"> {
   };
 }
 
+interface PtInfo { x: number; y: number; r: number; abbr: string }
+
 const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
   id: "bubbleLabels",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
+
+    // First pass: collect all pixel positions
+    const allPts: PtInfo[] = [];
     chart.data.datasets.forEach((dataset, di) => {
       const meta = chart.getDatasetMeta(di);
       if (meta.hidden) return;
@@ -187,14 +192,53 @@ const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
         if (!elem) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { x, y } = (elem as any).getProps(["x", "y"], true) as { x: number; y: number };
-        ctx.save();
-        ctx.fillStyle = point.textColor;
-        ctx.font = "bold 8px system-ui, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(point.abbr, x, y);
-        ctx.restore();
+        allPts.push({ x, y, r: point.r, abbr: point.abbr });
       });
+    });
+
+    // Second pass: render each label with overlap-aware offset
+    allPts.forEach((pt, i) => {
+      const { x, y, r } = pt;
+      let lx = x, ly = y;
+      let pushX = 0, pushY = 0;
+      let hasOverlap = false;
+
+      for (let j = 0; j < allPts.length; j++) {
+        if (j === i) continue;
+        const o = allPts[j];
+        const dist = Math.sqrt((x - o.x) ** 2 + (y - o.y) ** 2);
+        if (dist < r + o.r + 4) {
+          pushX += x - o.x;
+          pushY += y - o.y;
+          hasOverlap = true;
+        }
+      }
+
+      if (hasOverlap) {
+        const len = Math.sqrt(pushX * pushX + pushY * pushY);
+        const nx = len > 1 ? pushX / len : 0;
+        const ny = len > 1 ? pushY / len : -1;
+        const offset = r + 11;
+        lx = x + nx * offset;
+        ly = y + ny * offset;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + nx * (r + 1), y + ny * (r + 1));
+        ctx.lineTo(lx, ly);
+        ctx.strokeStyle = "rgba(255,255,255,0.40)";
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(pt.abbr, lx, ly);
+      ctx.restore();
     });
   },
 };
@@ -342,9 +386,9 @@ export default function LeagueLandscape() {
     datasets: [{
       data: points,
       backgroundColor: points.map((p) => hexToRgba(p.color, 0.83)),
-      borderColor:     points.map((p) => p.color),
-      borderWidth: 1,
-      hoverBorderWidth: 2,
+      borderColor:     points.map(() => "rgba(255,255,255,0.68)"),
+      borderWidth: 1.5,
+      hoverBorderWidth: 2.5,
     }],
   }), [points]);
 
@@ -380,8 +424,8 @@ export default function LeagueLandscape() {
       },
       y: {
         type: "linear",
-        suggestedMin: -1.0,
-        suggestedMax:  1.0,
+        min: -2.5,
+        max:  2.5,
         grid: { color: isDark ? "rgba(255,255,255,0.055)" : "rgba(0,0,0,0.055)" },
         border: { color: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.10)" },
         ticks: {
@@ -460,7 +504,7 @@ export default function LeagueLandscape() {
           <div className="px-4 pt-4 pb-2">
             <div
               ref={chartContainerRef}
-              style={{ position: "relative", height: "420px" }}
+              style={{ position: "relative", height: "500px" }}
             >
               <Bubble
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
