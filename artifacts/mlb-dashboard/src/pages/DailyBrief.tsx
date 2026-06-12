@@ -9,9 +9,18 @@ interface BriefSections {
   tonight: string;
 }
 
+interface BriefHeadlines {
+  theLead: string;
+  lastNight: string;
+  onARun: string;
+  aroundTheLeague: string;
+  tonight: string;
+}
+
 interface BriefResponse {
   forDate: string;
   sections: BriefSections;
+  headlines?: BriefHeadlines;
   generatedAt: string;
   cached: boolean;
   error?: string;
@@ -80,12 +89,11 @@ export default function DailyBrief() {
     }
   }, []);
 
-  // Auto-fetch on mount
   useEffect(() => {
     fetchBrief(false);
   }, [fetchBrief]);
 
-  const gold     = isDark ? "#c8a96e" : "#8a6a2e";
+  const gold      = isDark ? "#c8a96e" : "#8a6a2e";
   const goldMuted = isDark ? "rgba(200,169,110,0.4)" : "rgba(138,106,46,0.4)";
 
   const cardStyle: React.CSSProperties = {
@@ -113,7 +121,6 @@ export default function DailyBrief() {
           </p>
         </div>
 
-        {/* Refresh button — only visible when not loading */}
         <button
           onClick={() => fetchBrief(true)}
           disabled={loading}
@@ -174,10 +181,13 @@ export default function DailyBrief() {
       {/* ── Brief content ── */}
       {!loading && brief && !error && (
         <>
-          {/* Sections */}
-          <div className="space-y-0" style={{ borderRadius: "8px", overflow: "hidden", border: "1px solid var(--t-card-border)" }}>
+          <div
+            className="space-y-0"
+            style={{ borderRadius: "8px", overflow: "hidden", border: "1px solid var(--t-card-border)" }}
+          >
             {SECTIONS.map((s, i) => {
-              const text = brief.sections[s.key];
+              const body     = brief.sections[s.key];
+              const headline = brief.headlines?.[s.key] ?? "";
               return (
                 <div
                   key={s.key}
@@ -189,7 +199,7 @@ export default function DailyBrief() {
                       : "none",
                   }}
                 >
-                  {/* Section label with gold rule */}
+                  {/* Section label + gold rule */}
                   <div className="flex items-center gap-3 mb-3">
                     <span style={{ ...labelStyle, color: gold }}>
                       {s.label}
@@ -197,7 +207,22 @@ export default function DailyBrief() {
                     <div style={{ flex: 1, height: "0.5px", backgroundColor: goldMuted }} />
                   </div>
 
-                  {/* Prose */}
+                  {/* Headline */}
+                  {headline && (
+                    <p
+                      className="mb-2"
+                      style={{
+                        color: "var(--t-primary)",
+                        fontSize: "17px",
+                        fontWeight: 600,
+                        lineHeight: "1.4",
+                      }}
+                    >
+                      {headline}
+                    </p>
+                  )}
+
+                  {/* Body prose */}
                   <p
                     style={{
                       color: "var(--t-primary)",
@@ -206,14 +231,14 @@ export default function DailyBrief() {
                       fontWeight: 400,
                     }}
                   >
-                    {text}
+                    {body}
                   </p>
                 </div>
               );
             })}
           </div>
 
-          {/* Footer: generated time + cache status */}
+          {/* Footer */}
           <div className="mt-4 flex items-center justify-between px-1">
             <p style={{ color: "var(--t-label)", fontSize: "10px" }}>
               Generated {fmtTime(brief.generatedAt)} · {fmtDate(brief.generatedAt)}

@@ -13,9 +13,18 @@ interface BriefSections {
   tonight: string;
 }
 
+interface BriefHeadlines {
+  theLead: string;
+  lastNight: string;
+  onARun: string;
+  aroundTheLeague: string;
+  tonight: string;
+}
+
 interface CachedBrief {
   forDate: string;
   sections: BriefSections;
+  headlines: BriefHeadlines;
   generatedAt: string;
 }
 
@@ -48,7 +57,31 @@ function extractTextFromContent(
   return parts.join("\n\n").trim();
 }
 
-function parseSections(text: string): BriefSections {
+// Extract "Headline: ..." line from raw section text, return headline + cleaned body
+function parseHeadlineAndBody(raw: string): { headline: string; body: string } {
+  const lines = raw.split("\n");
+  let headline = "";
+  const bodyLines: string[] = [];
+
+  for (const line of lines) {
+    const m = line.match(/^Headline:\s*(.+)$/i);
+    if (m && !headline) {
+      headline = m[1].trim();
+    } else {
+      bodyLines.push(line);
+    }
+  }
+
+  // Remove trailing "---" artifacts and collapse extra blank lines
+  const body = bodyLines
+    .join("\n")
+    .replace(/\s*-{2,}\s*$/g, "")
+    .trim();
+
+  return { headline, body };
+}
+
+function parseSections(text: string): { sections: BriefSections; headlines: BriefHeadlines } {
   const HEADERS = [
     { key: "theLead",          pattern: /Top Story|The Lead/i },
     { key: "lastNight",        pattern: /Last Night/i },
@@ -58,26 +91,40 @@ function parseSections(text: string): BriefSections {
   ] as const;
 
   // Split the text on any line that IS a section header (possibly with leading ##)
-  const result: Partial<BriefSections> = {};
+  const resultSections: Partial<BriefSections> = {};
+  const resultHeadlines: Partial<BriefHeadlines> = {};
+
   const headerRegex = /^(?:#{1,3}\s*)?(The Lead|Last Night|On a Run|Around the League|Tonight)\s*$/im;
   const parts = text.split(headerRegex);
 
   // parts alternates: [preamble, header, body, header, body, ...]
   for (let i = 1; i < parts.length; i += 2) {
     const header = parts[i]?.trim() ?? "";
-    const body = parts[i + 1]?.trim() ?? "";
+    const raw = parts[i + 1]?.trim() ?? "";
     const match = HEADERS.find((h) => h.pattern.test(header));
     if (match) {
-      (result as Record<string, string>)[match.key] = body;
+      const { headline, body } = parseHeadlineAndBody(raw);
+      (resultSections as Record<string, string>)[match.key] = body;
+      (resultHeadlines as Record<string, string>)[match.key] = headline;
     }
   }
 
+  const fallback = "No content generated.";
   return {
-    theLead:         result.theLead         ?? "No content generated.",
-    lastNight:       result.lastNight       ?? "No content generated.",
-    onARun:          result.onARun          ?? "No content generated.",
-    aroundTheLeague: result.aroundTheLeague ?? "No content generated.",
-    tonight:         result.tonight         ?? "No content generated.",
+    sections: {
+      theLead:         resultSections.theLead         ?? fallback,
+      lastNight:       resultSections.lastNight       ?? fallback,
+      onARun:          resultSections.onARun          ?? fallback,
+      aroundTheLeague: resultSections.aroundTheLeague ?? fallback,
+      tonight:         resultSections.tonight         ?? fallback,
+    },
+    headlines: {
+      theLead:         resultHeadlines.theLead         ?? "",
+      lastNight:       resultHeadlines.lastNight       ?? "",
+      onARun:          resultHeadlines.onARun          ?? "",
+      aroundTheLeague: resultHeadlines.aroundTheLeague ?? "",
+      tonight:         resultHeadlines.tonight         ?? "",
+    },
   };
 }
 
@@ -136,14 +183,20 @@ WRITING RULES — follow these without exception:
 - No filler. Every sentence earns its place.
 - Sound like a person who loves baseball and has watched every game
 
-Write exactly five sections with these exact headers:
+Write exactly five sections with these exact headers. Each section must follow this exact format:
+
+[Section Header]
+Headline: [one punchy, specific, declarative sentence — factual and direct, reads like a newspaper front page, no puns, no questions, no vague language]
+[Two to four sentences of prose]
+
+The five section headers in order:
 The Lead
 Last Night
 On a Run
 Around the League
 Tonight
 
-Prose only. No bullet points. No bold text within paragraphs. Two to four sentences per section. Be specific. If you lack current data for a section say so briefly and move on. Never fabricate facts.`;
+Prose only in the body — no bullet points, no bold text within paragraphs. Be specific with names, stats, and situations. If you lack current data for a section say so briefly and move on. Never fabricate facts. Do not add any separator lines or dashes between sections.`;
 
   const briefResponse = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
@@ -159,11 +212,12 @@ Prose only. No bullet points. No bold text within paragraphs. Two to four senten
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const briefText = extractTextFromContent(briefResponse.content as any[]);
-  const sections = parseSections(briefText);
+  const { sections, headlines } = parseSections(briefText);
 
   return {
     forDate: today,
     sections,
+    headlines,
     generatedAt: new Date().toISOString(),
   };
 }
