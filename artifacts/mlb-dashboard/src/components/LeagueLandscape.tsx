@@ -124,121 +124,75 @@ function fmtRunDiff(rd: number): string {
 function makeQuadrantPlugin(isDark: boolean): Plugin<"bubble"> {
   return {
     id: "quadrantLines",
-    beforeDraw(chart) {
+    // Draw reference lines behind the bubbles
+    beforeDatasetsDraw(chart) {
       const { ctx, chartArea, scales } = chart;
       if (!chartArea || !scales.x || !scales.y) return;
-
       const xMid = scales.x.getPixelForValue(0.5);
       const yMid = scales.y.getPixelForValue(0);
-
       const lineColor = isDark ? "rgba(255,255,255,0.17)" : "rgba(0,0,0,0.11)";
-      const labelColor = isDark ? "rgba(255,255,255,0.20)" : "rgba(0,0,0,0.17)";
-
       ctx.save();
       ctx.strokeStyle = lineColor;
       ctx.lineWidth = 1;
       ctx.setLineDash([5, 4]);
-
       ctx.beginPath();
       ctx.moveTo(xMid, chartArea.top);
       ctx.lineTo(xMid, chartArea.bottom);
       ctx.stroke();
-
       ctx.beginPath();
       ctx.moveTo(chartArea.left, yMid);
       ctx.lineTo(chartArea.right, yMid);
       ctx.stroke();
-
       ctx.setLineDash([]);
-
-      ctx.font = "10px system-ui, -apple-system, sans-serif";
+      ctx.restore();
+    },
+    // Draw quadrant labels on top of everything so they are never covered
+    afterDraw(chart) {
+      const { ctx, chartArea } = chart;
+      if (!chartArea) return;
+      const labelColor = isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)";
+      ctx.save();
+      ctx.font = "italic 11px system-ui, -apple-system, sans-serif";
       ctx.fillStyle = labelColor;
-
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText("Contenders", chartArea.right - 8, chartArea.top + 8);
-
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText("Overachieving", chartArea.left + 8, chartArea.top + 8);
-
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
       ctx.fillText("Underachieving", chartArea.right - 8, chartArea.bottom - 8);
-
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
       ctx.fillText("Struggling", chartArea.left + 8, chartArea.bottom - 8);
-
       ctx.restore();
     },
   };
 }
 
-interface PtInfo { x: number; y: number; r: number; abbr: string }
-
 const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
   id: "bubbleLabels",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
-
-    // First pass: collect all pixel positions
-    const allPts: PtInfo[] = [];
     chart.data.datasets.forEach((dataset, di) => {
       const meta = chart.getDatasetMeta(di);
       if (meta.hidden) return;
       (dataset.data as LandscapePoint[]).forEach((point, idx) => {
+        // Skip small bubbles — label would be illegible
+        if (point.r < 15) return;
         const elem = meta.data[idx];
         if (!elem) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { x, y } = (elem as any).getProps(["x", "y"], true) as { x: number; y: number };
-        allPts.push({ x, y, r: point.r, abbr: point.abbr });
-      });
-    });
-
-    // Second pass: render each label with overlap-aware offset
-    allPts.forEach((pt, i) => {
-      const { x, y, r } = pt;
-      let lx = x, ly = y;
-      let pushX = 0, pushY = 0;
-      let hasOverlap = false;
-
-      for (let j = 0; j < allPts.length; j++) {
-        if (j === i) continue;
-        const o = allPts[j];
-        const dist = Math.sqrt((x - o.x) ** 2 + (y - o.y) ** 2);
-        if (dist < r + o.r + 4) {
-          pushX += x - o.x;
-          pushY += y - o.y;
-          hasOverlap = true;
-        }
-      }
-
-      if (hasOverlap) {
-        const len = Math.sqrt(pushX * pushX + pushY * pushY);
-        const nx = len > 1 ? pushX / len : 0;
-        const ny = len > 1 ? pushY / len : -1;
-        const offset = r + 11;
-        lx = x + nx * offset;
-        ly = y + ny * offset;
-
         ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(x + nx * (r + 1), y + ny * (r + 1));
-        ctx.lineTo(lx, ly);
-        ctx.strokeStyle = "rgba(255,255,255,0.40)";
-        ctx.lineWidth = 0.75;
-        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 9px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(point.abbr, x, y);
         ctx.restore();
-      }
-
-      ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(pt.abbr, lx, ly);
-      ctx.restore();
+      });
     });
   },
 };
@@ -386,9 +340,9 @@ export default function LeagueLandscape() {
     datasets: [{
       data: points,
       backgroundColor: points.map((p) => hexToRgba(p.color, 0.83)),
-      borderColor:     points.map(() => "rgba(255,255,255,0.68)"),
-      borderWidth: 1.5,
-      hoverBorderWidth: 2.5,
+      borderColor:     points.map(() => "rgba(255,255,255,0.72)"),
+      borderWidth: 2,
+      hoverBorderWidth: 3,
     }],
   }), [points]);
 
