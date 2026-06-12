@@ -161,7 +161,7 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
             Search for any MLB player
           </p>
           <p className="text-sm mt-1" style={{ color: "var(--t-secondary)" }}>
-            Hitters and pitchers from the 2025 season
+            Hitters and pitchers from the 2026 season
           </p>
         </div>
       )}
@@ -218,7 +218,7 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
                 <StatBox label="OPS" value={selectedPlayer.hittingStats.ops} highlight />
               </div>
               <p className="text-xs mt-3" style={{ color: "var(--t-secondary)" }}>
-                {selectedPlayer.hittingStats.gamesPlayed} games played · 2025 season
+                {selectedPlayer.hittingStats.gamesPlayed} games played · 2026 season
               </p>
             </div>
           )}
@@ -243,7 +243,7 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
                 <StatBox label="GS" value={selectedPlayer.pitchingStats.gamesStarted} />
               </div>
               <p className="text-xs mt-3" style={{ color: "var(--t-secondary)" }}>
-                {selectedPlayer.pitchingStats.gamesStarted} starts · 2025 season
+                {selectedPlayer.pitchingStats.gamesStarted} starts · 2026 season
               </p>
             </div>
           )}
@@ -251,7 +251,7 @@ export default function MyPlayer({ initialPlayer, onPlayerConsumed }: MyPlayerPr
           {/* No stats */}
           {!selectedPlayer.hittingStats && !selectedPlayer.pitchingStats && (
             <div className="px-6 py-8 text-center text-sm" style={{ color: "var(--t-secondary)" }}>
-              No 2025 season stats available for this player.
+              No 2026 season stats available for this player.
             </div>
           )}
         </div>
