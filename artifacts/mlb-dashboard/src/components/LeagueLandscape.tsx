@@ -124,17 +124,17 @@ function fmtRunDiff(rd: number): string {
 function makeQuadrantPlugin(isDark: boolean): Plugin<"bubble"> {
   return {
     id: "quadrantLines",
-    // Draw reference lines behind the bubbles
+    // Draw zero reference lines behind the bubbles
     beforeDatasetsDraw(chart) {
       const { ctx, chartArea, scales } = chart;
       if (!chartArea || !scales.x || !scales.y) return;
       const xMid = scales.x.getPixelForValue(0.5);
       const yMid = scales.y.getPixelForValue(0);
-      const lineColor = isDark ? "rgba(255,255,255,0.17)" : "rgba(0,0,0,0.11)";
+      const lineColor = isDark ? "rgba(255,255,255,0.4)" : "rgba(28,20,16,0.4)";
       ctx.save();
       ctx.strokeStyle = lineColor;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(xMid, chartArea.top);
       ctx.lineTo(xMid, chartArea.bottom);
@@ -150,22 +150,23 @@ function makeQuadrantPlugin(isDark: boolean): Plugin<"bubble"> {
     afterDraw(chart) {
       const { ctx, chartArea } = chart;
       if (!chartArea) return;
-      const labelColor = isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)";
+      const labelColor = isDark ? "rgba(255,255,255,0.45)" : "rgba(28,20,16,0.45)";
       ctx.save();
-      ctx.font = "italic 11px system-ui, -apple-system, sans-serif";
+      ctx.font = "600 italic 12px system-ui, -apple-system, sans-serif";
       ctx.fillStyle = labelColor;
+      const pad = 14;
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
-      ctx.fillText("Contenders", chartArea.right - 8, chartArea.top + 8);
+      ctx.fillText("Contenders", chartArea.right - pad, chartArea.top + pad);
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText("Overachieving", chartArea.left + 8, chartArea.top + 8);
+      ctx.fillText("Overachieving", chartArea.left + pad, chartArea.top + pad);
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
-      ctx.fillText("Underachieving", chartArea.right - 8, chartArea.bottom - 8);
+      ctx.fillText("Underachieving", chartArea.right - pad, chartArea.bottom - pad);
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
-      ctx.fillText("Struggling", chartArea.left + 8, chartArea.bottom - 8);
+      ctx.fillText("Struggling", chartArea.left + pad, chartArea.bottom - pad);
       ctx.restore();
     },
   };
@@ -359,38 +360,38 @@ export default function LeagueLandscape() {
         type: "linear",
         min: 0.25,
         max: 0.75,
-        grid: { color: isDark ? "rgba(255,255,255,0.055)" : "rgba(0,0,0,0.055)" },
-        border: { color: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.10)" },
+        grid: { color: isDark ? "rgba(255,255,255,0.15)" : "rgba(28,20,16,0.15)" },
+        border: { color: isDark ? "rgba(255,255,255,0.3)" : "rgba(28,20,16,0.3)" },
         ticks: {
-          color: isDark ? "rgba(255,255,255,0.42)" : "rgba(0,0,0,0.40)",
-          font: { size: 10 },
+          color: isDark ? "rgba(255,255,255,0.7)" : "rgba(28,20,16,0.7)",
+          font: { size: 11 },
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           callback: (v: any) => Number(v).toFixed(3).replace(/^0\./, "."),
         },
         title: {
           display: true,
           text: "Win Percentage",
-          color: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.30)",
-          font: { size: 10 },
+          color: isDark ? "#ffffff" : "#1c1410",
+          font: { size: 13, weight: "bold" as const },
         },
       },
       y: {
         type: "linear",
         min: -2.5,
         max:  2.5,
-        grid: { color: isDark ? "rgba(255,255,255,0.055)" : "rgba(0,0,0,0.055)" },
-        border: { color: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.10)" },
+        grid: { color: isDark ? "rgba(255,255,255,0.15)" : "rgba(28,20,16,0.15)" },
+        border: { color: isDark ? "rgba(255,255,255,0.3)" : "rgba(28,20,16,0.3)" },
         ticks: {
-          color: isDark ? "rgba(255,255,255,0.42)" : "rgba(0,0,0,0.40)",
-          font: { size: 10 },
+          color: isDark ? "rgba(255,255,255,0.7)" : "rgba(28,20,16,0.7)",
+          font: { size: 11 },
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           callback: (v: any) => { const n = Number(v); return n >= 0 ? `+${n.toFixed(1)}` : n.toFixed(1); },
         },
         title: {
           display: true,
           text: "Run Diff / G",
-          color: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.30)",
-          font: { size: 10 },
+          color: isDark ? "#ffffff" : "#1c1410",
+          font: { size: 13, weight: "bold" as const },
         },
       },
     },
