@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLeagueTrends, getMostRecentSeason, TeamL10, PlayerStat } from "@/hooks/useLeagueTrends";
+import LeagueLandscape from "@/components/LeagueLandscape";
 
 /* ─── Shared styles ─────────────────────────────────────────────── */
 const CARD: React.CSSProperties = {
@@ -148,6 +149,9 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
           <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" onTeamClick={onTeamClick} />
         </div>
       </div>
+
+      {/* ── League Landscape scatter plot ── */}
+      <LeagueLandscape />
 
       {/* ── Stat Search ── */}
       <StatSearchBar selectedStat={selectedStat} onStatSelect={setSelectedStat} />

@@ -1,0 +1,155 @@
+Add a 30-team scatter plot visualization to the 
+League Trends page, placed between the 
+Hottest/Coldest Teams section and the stat 
+search bar.
+
+CHART SETUP:
+Use Chart.js bubble chart type.
+X axis: Win percentage (0.000 to 1.000)
+Y axis: Run differential per game 
+(total run diff divided by games played)
+Draw a vertical dashed line at x=0.500
+Draw a horizontal dashed line at y=0
+These two lines create 4 quadrants.
+
+QUADRANT LABELS (subtle, small, in corners):
+Top right: "Contenders"
+Top left: "Overachieving"  
+Bottom right: "Underachieving"
+Bottom left: "Struggling"
+
+Label font size 10px, muted color, 
+positioned in the corner of each quadrant.
+
+BUBBLE SIZE — Strength of Schedule:
+Hardcode these SOS ratings for all 30 teams.
+Higher SOS number = harder schedule = bigger bubble.
+Use these exact SOS rank values from TeamRankings:
+
+SOS Rank 1 (hardest) to 30 (easiest):
+SF Giants: 1
+Washington Nationals: 2
+Chicago Cubs: 3
+Chicago White Sox: 4
+NY Yankees: 5
+San Diego Padres: 6
+Arizona Diamondbacks: 7
+Colorado Rockies: 8
+NY Mets: 9
+LA Angels: 10
+Oakland Athletics: 11
+Toronto Blue Jays: 12
+Detroit Tigers: 13
+Atlanta Braves: 14
+Miami Marlins: 15
+St. Louis Cardinals: 16
+Milwaukee Brewers: 17
+Cincinnati Reds: 18
+Baltimore Orioles: 19
+Pittsburgh Pirates: 20
+Boston Red Sox: 21
+Texas Rangers: 22
+Tampa Bay Rays: 23
+LA Dodgers: 24
+Seattle Mariners: 25
+Houston Astros: 26
+Philadelphia Phillies: 27
+Minnesota Twins: 28
+Kansas City Royals: 29
+Cleveland Guardians: 30
+
+Convert SOS rank to bubble size using this formula:
+Bubble radius = 8 + ((31 - SOSRank) / 30) * 12
+This gives rank 1 the largest bubble (20px) 
+and rank 30 the smallest bubble (8px).
+This keeps all bubbles readable — 
+no bubble too large or too small.
+
+BUBBLE COLOR — 2026 Payroll Tiers:
+Hardcode these payroll tiers based on 
+confirmed 2026 Opening Day payrolls.
+4 tiers, each a distinct color.
+
+TIER 1 — Elite spenders ($200M+):
+LA Dodgers ($421M), NY Mets ($320M), 
+NY Yankees ($305M), Philadelphia Phillies ($280M),
+Boston Red Sox ($225M), San Diego Padres ($215M),
+Atlanta Braves ($205M)
+Color: #8B0000 (deep red — big money)
+
+TIER 2 — High spenders ($150M-$199M):
+Chicago Cubs ($195M), Houston Astros ($185M),
+Toronto Blue Jays ($175M), San Francisco Giants ($170M),
+Texas Rangers ($165M), Seattle Mariners ($160M),
+St. Louis Cardinals ($155M)
+Color: #C8A96E (gold — the app accent color)
+
+TIER 3 — Mid market ($100M-$149M):
+Minnesota Twins ($145M), Detroit Tigers ($140M),
+Arizona Diamondbacks ($135M), Baltimore Orioles ($130M),
+Tampa Bay Rays ($125M), Milwaukee Brewers ($120M),
+Kansas City Royals ($115M), Cincinnati Reds ($110M),
+Pittsburgh Pirates ($105M)
+Color: #6B8E9F (muted steel blue)
+
+TIER 4 — Low spenders (under $100M):
+Colorado Rockies ($95M), Washington Nationals ($90M),
+Chicago White Sox ($88M), Oakland Athletics ($85M),
+LA Angels ($84M), Miami Marlins ($82M),
+Cleveland Guardians ($98M)
+Color: #8a7a66 (muted warm gray)
+
+TEAM LABELS:
+Show 2-3 letter team abbreviation 
+directly on or next to each bubble.
+Font size 9px, bold, white or dark 
+depending on bubble color for readability.
+
+HOVER TOOLTIP:
+When hovering any bubble show a clean 
+card with:
+- Team name (full, bold)
+- Record (ex. 30-38)
+- Win% (ex. .441)
+- Run Differential (+18 or -18)
+- Runs Scored Per Game (ex. 4.2)
+- Team ERA (ex. 3.88)
+- L10 record (ex. 6-4)
+- Current streak (ex. W2 or L3)
+- SOS Rank (ex. #9 hardest schedule)
+- Payroll Tier (ex. Tier 1 — $320M)
+
+Pull all live stats (record, run diff, 
+runs per game, ERA, L10, streak) from 
+the MLB Stats API.
+SOS and payroll are hardcoded as above.
+
+LEGEND:
+Below the chart show two clean legends 
+side by side:
+
+Left legend — Payroll Tiers:
+Four colored squares with labels:
+Tier 1: $200M+ (Elite)
+Tier 2: $150-199M (High)
+Tier 3: $100-149M (Mid Market)
+Tier 4: Under $100M (Budget)
+
+Right legend — Bubble Size:
+"Bubble size = Strength of Schedule
+Larger bubble = harder schedule"
+Show three example bubbles (small/med/large)
+with labels "Easy" "Average" "Hard"
+
+CHART CARD STYLING:
+Same cream card background as rest of app
+Card title: "LEAGUE LANDSCAPE — 2026 SEASON"
+Subheader: "Win% vs. run differential per game. 
+Bubble size = schedule difficulty. 
+Color = payroll tier."
+Same border and font styling as other cards.
+Chart height: 420px so there is enough room 
+to read all bubbles without crowding.
+
+Do not touch any other pages or features.
+Keep all other functionality exactly as is.
