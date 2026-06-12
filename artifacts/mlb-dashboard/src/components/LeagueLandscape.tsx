@@ -24,10 +24,10 @@ const SOS_RANKS: Record<string, number> = {
   HOU: 26, PHI: 27, MIN: 28, KC: 29,  CLE: 30,
 };
 
-// Bubble radius = 6 + ((31 - rank) / 30) * 10
-// Rank 1 (hardest) → r=16  |  Rank 30 (easiest) → r≈6.3
+// Bubble radius = max(16, 6 + ((31 - rank) / 30) * 10)
+// Floor of 16px; harder schedules remain larger.
 function sosRadius(rank: number): number {
-  return 6 + ((31 - rank) / 30) * 10;
+  return Math.max(16, 6 + ((31 - rank) / 30) * 10);
 }
 
 // ── Hardcoded payroll tiers ───────────────────────────────────────────────────
@@ -202,6 +202,10 @@ const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
         ctx.font = "bold 9px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0,0,0,0.5)";
+        ctx.shadowBlur = 2;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 1;
         ctx.fillText(point.abbr, x, y);
         ctx.restore();
       });
