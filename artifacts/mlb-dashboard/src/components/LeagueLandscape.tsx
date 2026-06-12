@@ -24,10 +24,10 @@ const SOS_RANKS: Record<string, number> = {
   HOU: 26, PHI: 27, MIN: 28, KC: 29,  CLE: 30,
 };
 
-// Bubble radius = 8 + ((31 - rank) / 30) * 12
-// Rank 1 (hardest) → r=20  |  Rank 30 (easiest) → r≈8.4
+// Bubble radius = 6 + ((31 - rank) / 30) * 10
+// Rank 1 (hardest) → r=16  |  Rank 30 (easiest) → r≈6.3
 function sosRadius(rank: number): number {
-  return 8 + ((31 - rank) / 30) * 12;
+  return 6 + ((31 - rank) / 30) * 10;
 }
 
 // ── Hardcoded payroll tiers ───────────────────────────────────────────────────
@@ -179,8 +179,6 @@ const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
       const meta = chart.getDatasetMeta(di);
       if (meta.hidden) return;
       (dataset.data as LandscapePoint[]).forEach((point, idx) => {
-        // Skip small bubbles — label would be illegible
-        if (point.r < 15) return;
         const elem = meta.data[idx];
         if (!elem) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -458,7 +456,7 @@ export default function LeagueLandscape() {
           <div className="px-4 pt-4 pb-2">
             <div
               ref={chartContainerRef}
-              style={{ position: "relative", height: "500px" }}
+              style={{ position: "relative", height: "420px" }}
             >
               <Bubble
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
