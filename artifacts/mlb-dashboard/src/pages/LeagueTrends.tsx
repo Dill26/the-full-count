@@ -151,7 +151,7 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
       </div>
 
       {/* ── League Landscape scatter plot ── */}
-      <LeagueLandscape />
+      <LeagueLandscape onTeamClick={onTeamClick} />
 
       {/* ── Stat Search ── */}
       <StatSearchBar selectedStat={selectedStat} onStatSelect={setSelectedStat} />

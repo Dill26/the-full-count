@@ -72,6 +72,19 @@ const PAYROLL_TIER: Record<string, { tier: number; amount: string }> = {
   CLE: { tier: 4, amount: "$98M"  },
 };
 
+// ── Filter types ──────────────────────────────────────────────────────────────
+type SosGroup = "easy" | "average" | "hard";
+type HoveredFilter =
+  | { type: "tier"; tier: number }
+  | { type: "sos"; group: SosGroup };
+
+function isActive(p: { payrollTier: number; sosRank: number }, f: HoveredFilter): boolean {
+  if (f.type === "tier") return p.payrollTier === f.tier;
+  if (f.group === "hard")    return p.sosRank <= 10;
+  if (f.group === "average") return p.sosRank >= 11 && p.sosRank <= 20;
+  return p.sosRank >= 21;
+}
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface LandscapePoint {
   x: number;
@@ -197,14 +210,25 @@ const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
-export default function LeagueLandscape() {
+interface LeagueLandscapeProps {
+  onTeamClick?: (teamName: string) => void;
+}
+
+export default function LeagueLandscape({ onTeamClick }: LeagueLandscapeProps) {
   const { isDark } = useTheme();
   const season = getMostRecentSeason();
   const [points, setPoints] = useState<LandscapePoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [hoveredFilter, setHoveredFilter] = useState<HoveredFilter | null>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+
+  // Stable refs so options/onClick closure never becomes stale
+  const onTeamClickRef = useRef(onTeamClick);
+  onTeamClickRef.current = onTeamClick;
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
 
   // ── Fetch standings + team ERA ──────────────────────────────────────────────
   useEffect(() => {
@@ -338,12 +362,18 @@ export default function LeagueLandscape() {
   const chartData = useMemo(() => ({
     datasets: [{
       data: points,
-      backgroundColor: points.map((p) => hexToRgba(p.color, 0.83)),
-      borderColor:     points.map(() => "rgba(255,255,255,0.72)"),
+      backgroundColor: points.map((p) => {
+        const active = hoveredFilter === null || isActive(p, hoveredFilter);
+        return hexToRgba(p.color, active ? 0.83 : 0.12);
+      }),
+      borderColor: points.map((p) => {
+        const active = hoveredFilter === null || isActive(p, hoveredFilter);
+        return active ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.15)";
+      }),
       borderWidth: 2,
       hoverBorderWidth: 3,
     }],
-  }), [points]);
+  }), [points, hoveredFilter]);
 
   const plugins = useMemo<Plugin<"bubble">[]>(
     () => [makeQuadrantPlugin(isDark), BUBBLE_LABEL_PLUGIN],
@@ -398,6 +428,19 @@ export default function LeagueLandscape() {
     plugins: {
       legend: { display: false },
       tooltip: { enabled: false, external: externalTooltip },
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    onClick: (_: any, elements: any[]) => {
+      if (elements.length === 0) return;
+      const pt = pointsRef.current[elements[0].index];
+      if (pt) onTeamClickRef.current?.(pt.teamName);
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    onHover: (event: any, elements: any[]) => {
+      if (event.native) {
+        (event.native.target as HTMLCanvasElement).style.cursor =
+          elements.length > 0 ? "pointer" : "default";
+      }
     },
   }), [isDark, externalTooltip]);
 
@@ -548,6 +591,21 @@ export default function LeagueLandscape() {
                         </span>
                       </div>
                     </div>
+
+                    {/* Click hint — only shown when navigation is wired */}
+                    {onTeamClick && (
+                      <p style={{
+                        marginTop: "9px",
+                        fontSize: "9px",
+                        color: "var(--t-secondary)",
+                        textAlign: "center",
+                        opacity: 0.7,
+                        borderTop: "0.5px solid var(--t-divider)",
+                        paddingTop: "7px",
+                      }}>
+                        Click bubble → Team Analysis
+                      </p>
+                    )}
                   </div>
                 );
               })()}
@@ -568,22 +626,30 @@ export default function LeagueLandscape() {
             <div>
               <p style={{ ...LABEL, marginBottom: "8px" }}>Payroll Tier</p>
               <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-                {[1, 2, 3, 4].map((tier) => (
-                  <div key={tier} style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                {[1, 2, 3, 4].map((tier) => {
+                  const active = hoveredFilter === null || (hoveredFilter.type === "tier" && hoveredFilter.tier === tier);
+                  return (
                     <div
-                      style={{
-                        width: "11px",
-                        height: "11px",
-                        borderRadius: "3px",
-                        backgroundColor: TIER_COLORS[tier],
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span style={{ fontSize: "10px", color: "var(--t-secondary)" }}>
-                      {TIER_LABELS[tier]}
-                    </span>
-                  </div>
-                ))}
+                      key={tier}
+                      style={{ display: "flex", alignItems: "center", gap: "7px", cursor: "pointer", opacity: active ? 1 : 0.35, transition: "opacity 0.12s" }}
+                      onMouseEnter={() => setHoveredFilter({ type: "tier", tier })}
+                      onMouseLeave={() => setHoveredFilter(null)}
+                    >
+                      <div
+                        style={{
+                          width: "11px",
+                          height: "11px",
+                          borderRadius: "3px",
+                          backgroundColor: TIER_COLORS[tier],
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span style={{ fontSize: "10px", color: "var(--t-secondary)" }}>
+                        {TIER_LABELS[tier]}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -594,28 +660,33 @@ export default function LeagueLandscape() {
                 Larger bubble = harder schedule
               </p>
               <div style={{ display: "flex", alignItems: "flex-end", gap: "16px" }}>
-                {[
-                  { label: "Easy",    size: 12 },
-                  { label: "Average", size: 19 },
-                  { label: "Hard",    size: 28 },
-                ].map(({ label, size }) => (
-                  <div
-                    key={label}
-                    style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px" }}
-                  >
+                {([
+                  { label: "Easy",    size: 12, group: "easy"    as SosGroup },
+                  { label: "Average", size: 19, group: "average" as SosGroup },
+                  { label: "Hard",    size: 28, group: "hard"    as SosGroup },
+                ]).map(({ label, size, group }) => {
+                  const active = hoveredFilter === null || (hoveredFilter.type === "sos" && hoveredFilter.group === group);
+                  return (
                     <div
-                      style={{
-                        width:  `${size}px`,
-                        height: `${size}px`,
-                        borderRadius: "50%",
-                        backgroundColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)",
-                        border: `1.5px solid ${isDark ? "rgba(255,255,255,0.30)" : "rgba(0,0,0,0.22)"}`,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span style={{ fontSize: "9px", color: "var(--t-secondary)" }}>{label}</span>
-                  </div>
-                ))}
+                      key={label}
+                      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", cursor: "pointer", opacity: active ? 1 : 0.35, transition: "opacity 0.12s" }}
+                      onMouseEnter={() => setHoveredFilter({ type: "sos", group })}
+                      onMouseLeave={() => setHoveredFilter(null)}
+                    >
+                      <div
+                        style={{
+                          width:  `${size}px`,
+                          height: `${size}px`,
+                          borderRadius: "50%",
+                          backgroundColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)",
+                          border: `1.5px solid ${isDark ? "rgba(255,255,255,0.30)" : "rgba(0,0,0,0.22)"}`,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span style={{ fontSize: "9px", color: "var(--t-secondary)" }}>{label}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
