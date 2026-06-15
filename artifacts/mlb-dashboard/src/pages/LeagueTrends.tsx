@@ -3,6 +3,7 @@ import { useLeagueTrends, getMostRecentSeason, TeamL10, PlayerStat } from "@/hoo
 import LeagueLandscape from "@/components/LeagueLandscape";
 import ScoreboardCarousel from "@/components/ScoreboardCarousel";
 import DivisionStandings from "@/components/DivisionStandings";
+import LeagueOverviewSidebar from "@/components/LeagueOverviewSidebar";
 
 /* ─── Shared styles ─────────────────────────────────────────────── */
 const CARD: React.CSSProperties = {
@@ -134,62 +135,75 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
   }
 
   return (
-    <div className="max-w-5xl mx-auto flex flex-col gap-6">
+    <>
+      {/* ── Floating sidebar — overlay only, does not affect layout ── */}
+      <LeagueOverviewSidebar />
 
-      {/* ── Scoreboard Carousel ── */}
-      <ScoreboardCarousel onTeamClick={onTeamClick} />
+      <div className="max-w-5xl mx-auto flex flex-col gap-6">
 
-      {/* ── Division Standings ── */}
-      <DivisionStandings onTeamClick={onTeamClick} />
-
-      {/* ── Hot / Cold Teams ── */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="flex flex-col gap-4">
-          <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
-            Who's Hot
-          </h2>
-          <TeamTable teams={data.hottestTeams} label="Hottest Teams" recordColor="var(--t-win)" onTeamClick={onTeamClick} />
+        {/* ── Scoreboard Carousel ── */}
+        <div id="scoreboard" style={{ scrollMarginTop: "108px" }}>
+          <ScoreboardCarousel onTeamClick={onTeamClick} />
         </div>
-        <div className="flex flex-col gap-4">
-          <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
-            Who's Cold
-          </h2>
-          <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" onTeamClick={onTeamClick} />
+
+        {/* ── Division Standings ── */}
+        <div id="standings" style={{ scrollMarginTop: "108px" }}>
+          <DivisionStandings onTeamClick={onTeamClick} />
         </div>
-      </div>
 
-      {/* ── League Landscape scatter plot ── */}
-      <LeagueLandscape onTeamClick={onTeamClick} />
-
-      {/* ── Stat Search ── */}
-      <StatSearchBar selectedStat={selectedStat} onStatSelect={setSelectedStat} />
-      {selectedStat && (
-        <StatSearchResult stat={selectedStat} season={season} onPlayerClick={onPlayerClick} />
-      )}
-
-      {/* ── Leaders / Laggards ── */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="flex flex-col gap-3">
-          <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Leaders</p>
-          <div className="grid grid-cols-4 gap-1.5">
-            <StatCard title="HR Leaders"  players={data.hrLeaders}  onPlayerClick={onPlayerClick} />
-            <StatCard title="AVG Leaders" players={data.avgLeaders} onPlayerClick={onPlayerClick} />
-            <StatCard title="OPS Leaders" players={data.opsLeaders} onPlayerClick={onPlayerClick} />
-            <StatCard title="ERA Leaders" players={data.eraLeaders} onPlayerClick={onPlayerClick} />
+        {/* ── Hot / Cold Teams ── */}
+        <div id="whos-hot" className="grid grid-cols-2 gap-6" style={{ scrollMarginTop: "108px" }}>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
+              Who's Hot
+            </h2>
+            <TeamTable teams={data.hottestTeams} label="Hottest Teams" recordColor="var(--t-win)" onTeamClick={onTeamClick} />
+          </div>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
+              Who's Cold
+            </h2>
+            <TeamTable teams={data.coldestTeams} label="Coldest Teams" recordColor="var(--t-loss)" onTeamClick={onTeamClick} />
           </div>
         </div>
-        <div className="flex flex-col gap-3">
-          <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Losers</p>
-          <div className="grid grid-cols-4 gap-1.5">
-            <StatCard title="HR Laggards"  players={data.hrLaggards}  onPlayerClick={onPlayerClick} />
-            <StatCard title="AVG Laggards" players={data.avgLaggards} onPlayerClick={onPlayerClick} />
-            <StatCard title="OPS Laggards" players={data.opsLaggards} onPlayerClick={onPlayerClick} />
-            <StatCard title="ERA Laggards" players={data.eraLaggards} onPlayerClick={onPlayerClick} />
+
+        {/* ── League Landscape scatter plot ── */}
+        <div id="league-landscape" style={{ scrollMarginTop: "108px" }}>
+          <LeagueLandscape onTeamClick={onTeamClick} />
+        </div>
+
+        {/* ── Stat Search ── */}
+        <div id="stat-search" style={{ scrollMarginTop: "108px" }}>
+          <StatSearchBar selectedStat={selectedStat} onStatSelect={setSelectedStat} />
+          {selectedStat && (
+            <StatSearchResult stat={selectedStat} season={season} onPlayerClick={onPlayerClick} />
+          )}
+        </div>
+
+        {/* ── Leaders / Laggards ── */}
+        <div id="league-leaders" className="grid grid-cols-2 gap-6" style={{ scrollMarginTop: "108px" }}>
+          <div className="flex flex-col gap-3">
+            <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Leaders</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              <StatCard title="HR Leaders"  players={data.hrLeaders}  onPlayerClick={onPlayerClick} />
+              <StatCard title="AVG Leaders" players={data.avgLeaders} onPlayerClick={onPlayerClick} />
+              <StatCard title="OPS Leaders" players={data.opsLeaders} onPlayerClick={onPlayerClick} />
+              <StatCard title="ERA Leaders" players={data.eraLeaders} onPlayerClick={onPlayerClick} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Losers</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              <StatCard title="HR Laggards"  players={data.hrLaggards}  onPlayerClick={onPlayerClick} />
+              <StatCard title="AVG Laggards" players={data.avgLaggards} onPlayerClick={onPlayerClick} />
+              <StatCard title="OPS Laggards" players={data.opsLaggards} onPlayerClick={onPlayerClick} />
+              <StatCard title="ERA Laggards" players={data.eraLaggards} onPlayerClick={onPlayerClick} />
+            </div>
           </div>
         </div>
-      </div>
 
-    </div>
+      </div>
+    </>
   );
 }
 
