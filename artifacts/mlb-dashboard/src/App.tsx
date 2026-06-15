@@ -12,11 +12,11 @@ const queryClient = new QueryClient();
 type Tab = "league" | "team" | "player" | "records" | "brief";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "league", label: "League Trends" },
+  { id: "league", label: "League Overview" },
+  { id: "brief", label: "Daily Brief" },
   { id: "team", label: "Team Analysis" },
   { id: "player", label: "Player Analysis" },
   { id: "records", label: "Record Watch" },
-  { id: "brief", label: "Daily Brief" },
 ];
 
 function SunIcon({ size = 16 }: { size?: number }) {
@@ -138,7 +138,7 @@ function AppShell() {
                 <path d="M18.5 8.5 Q16 11 12 12 Q8 13 5.5 15.5" />
               </svg>
               <h1 className="text-lg font-semibold tracking-tight" style={{ color: "var(--t-gold)" }}>
-                MLB Dashboard
+                The Full Count
               </h1>
             </div>
             <ThemeToggle />
