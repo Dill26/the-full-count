@@ -27,10 +27,10 @@ interface BatterRow {
   r: number;
   h: number;
   rbi: number;
+  hr: number;
   bb: number;
   k: number;
-  avg: string;
-  hr: number;
+  ops: string;
 }
 
 interface PitcherRow {
@@ -168,10 +168,10 @@ function parseFeed(json: any): FeedData {
         r:   bat.runs ?? 0,
         h:   bat.hits ?? 0,
         rbi: bat.rbi ?? 0,
+        hr:  bat.homeRuns ?? 0,
         bb:  bat.baseOnBalls ?? 0,
         k:   bat.strikeOuts ?? 0,
-        avg: bat.avg ?? ".000",
-        hr:  bat.homeRuns ?? 0,
+        ops: "-",
       };
     }).filter((b: BatterRow) => b.ab > 0 || b.bb > 0);
 
@@ -277,7 +277,50 @@ export default function BoxScoreModal({ gamePk, onClose }: Props) {
       const res = await fetch(`https://statsapi.mlb.com/api/v1.1/game/${gamePk}/feed/live`);
       if (!res.ok) throw new Error("bad response");
       const json = await res.json();
-      setFeed(parseFeed(json));
+      const parsed = parseFeed(json);
+
+      if (parsed.type === "game") {
+        const data = parsed.data;
+        const allBatters  = [...data.awayTeam.batters,  ...data.homeTeam.batters];
+        const allPitchers = [...data.awayTeam.pitchers, ...data.homeTeam.pitchers];
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const fetchOps = (id: number) =>
+          fetch(`https://statsapi.mlb.com/api/v1/people/${id}/stats?stats=season&season=2026&group=hitting`)
+            .then(r => r.json())
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .then((d: any) => ({ id, ops: d.stats?.[0]?.splits?.[0]?.stat?.ops as string | undefined }))
+            .catch(() => ({ id, ops: undefined }));
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const fetchEra = (id: number) =>
+          fetch(`https://statsapi.mlb.com/api/v1/people/${id}/stats?stats=season&season=2026&group=pitching`)
+            .then(r => r.json())
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .then((d: any) => ({ id, era: d.stats?.[0]?.splits?.[0]?.stat?.era as string | undefined }))
+            .catch(() => ({ id, era: undefined }));
+
+        const [opsResults, eraResults] = await Promise.all([
+          Promise.all(allBatters.map(b => fetchOps(b.id))),
+          Promise.all(allPitchers.map(p => fetchEra(p.id))),
+        ]);
+
+        const opsMap = new Map(opsResults.map(r => [r.id, r.ops ?? "-"]));
+        const eraMap = new Map(eraResults.map(r => [r.id, r.era ?? "-"]));
+
+        data.awayTeam = {
+          ...data.awayTeam,
+          batters:  data.awayTeam.batters.map(b  => ({ ...b,  ops: opsMap.get(b.id) ?? "-" })),
+          pitchers: data.awayTeam.pitchers.map(p => ({ ...p,  era: eraMap.get(p.id) ?? "-" })),
+        };
+        data.homeTeam = {
+          ...data.homeTeam,
+          batters:  data.homeTeam.batters.map(b  => ({ ...b,  ops: opsMap.get(b.id) ?? "-" })),
+          pitchers: data.homeTeam.pitchers.map(p => ({ ...p,  era: eraMap.get(p.id) ?? "-" })),
+        };
+      }
+
+      setFeed(parsed);
       setError(false);
     } catch {
       setError(true);
@@ -606,9 +649,10 @@ function GameView({
                         <th style={TH}>R</th>
                         <th style={TH}>H</th>
                         <th style={TH}>RBI</th>
+                        <th style={TH}>HR</th>
                         <th style={TH}>BB</th>
                         <th style={TH}>K</th>
-                        <th style={TH}>AVG</th>
+                        <th style={TH}>OPS</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -630,9 +674,10 @@ function GameView({
                           <td style={TD}>{b.r}</td>
                           <td style={TD}>{b.h}</td>
                           <td style={TD}>{b.rbi}</td>
+                          <td style={{ ...TD, fontWeight: b.hr > 0 ? 700 : 400, color: b.hr > 0 ? gold : "var(--t-primary)" }}>{b.hr}</td>
                           <td style={TD}>{b.bb}</td>
                           <td style={TD}>{b.k}</td>
-                          <td style={TD}>{b.avg}</td>
+                          <td style={TD}>{b.ops}</td>
                         </tr>
                       ))}
                     </tbody>
