@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useMLBGames } from "@/hooks/useMLBGames";
 import { useTeamStats, type TeamStats } from "@/hooks/useTeamStats";
+import { useTeamRankings, type TeamRankings } from "@/hooks/useTeamRankings";
 import { MLB_TEAMS } from "@/lib/teams";
 import { WinLossTrend } from "@/components/WinLossTrend";
 
@@ -34,6 +35,7 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
   const inputRef = useRef<HTMLInputElement>(null);
   const { games, loading, error } = useMLBGames(selectedTeamId);
   const { stats, loading: statsLoading } = useTeamStats(selectedTeamId);
+  const { rankings, loading: rankingsLoading } = useTeamRankings(selectedTeamId);
 
   const selectedTeam = MLB_TEAMS.find((t) => t.id === selectedTeamId);
 
@@ -147,7 +149,7 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
 
       {/* Stats Banner */}
       {selectedTeamId && (
-        <StatsBanner stats={stats} loading={statsLoading} />
+        <StatsBanner stats={stats} loading={statsLoading} rankings={rankings} rankingsLoading={rankingsLoading} />
       )}
 
       {/* Empty state */}
@@ -215,7 +217,17 @@ export default function Dashboard({ initialTeam, onTeamConsumed }: DashboardProp
   );
 }
 
-function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boolean }) {
+function StatsBanner({
+  stats,
+  loading,
+  rankings,
+  rankingsLoading,
+}: {
+  stats: TeamStats | null;
+  loading: boolean;
+  rankings: TeamRankings | null;
+  rankingsLoading: boolean;
+}) {
   const shimmer = {
     backgroundColor: "var(--t-shimmer)",
     borderRadius: "4px",
@@ -223,9 +235,18 @@ function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boo
     width: "52px",
   } as React.CSSProperties;
 
-  const items: { label: string; value: () => React.ReactNode }[] = [
+  const rankShimmer = {
+    backgroundColor: "var(--t-shimmer)",
+    borderRadius: "3px",
+    height: "12px",
+    width: "28px",
+    marginTop: "4px",
+  } as React.CSSProperties;
+
+  const items: { label: string; rankKey: keyof TeamRankings; value: () => React.ReactNode }[] = [
     {
       label: "RECORD",
+      rankKey: "record",
       value: () =>
         stats?.wins != null && stats?.losses != null
           ? `${stats.wins}-${stats.losses}`
@@ -233,23 +254,28 @@ function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boo
     },
     {
       label: "TEAM AVG",
+      rankKey: "avg",
       value: () => (stats?.avg != null ? stats.avg : "—"),
     },
     {
       label: "TEAM HR",
+      rankKey: "hr",
       value: () => (stats?.homeRuns != null ? stats.homeRuns.toLocaleString() : "—"),
     },
     {
       label: "TEAM ERA",
+      rankKey: "era",
       value: () => (stats?.era != null ? stats.era : "—"),
     },
     {
       label: "TEAM K'S",
+      rankKey: "ks",
       value: () =>
         stats?.strikeOuts != null ? stats.strikeOuts.toLocaleString() : "—",
     },
     {
       label: "RUN DIFF",
+      rankKey: "runDiff",
       value: () => {
         if (stats?.runDifferential == null) return "—";
         const rd = stats.runDifferential;
@@ -271,7 +297,7 @@ function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boo
         className="grid gap-2"
         style={{ gridTemplateColumns: "repeat(6, 1fr)" }}
       >
-        {items.map(({ label, value }) => (
+        {items.map(({ label, rankKey, value }) => (
           <div
             key={label}
             className="flex flex-col items-center justify-center px-2 py-3 text-center"
@@ -304,6 +330,21 @@ function StatsBanner({ stats, loading }: { stats: TeamStats | null; loading: boo
                 {value()}
               </span>
             )}
+            {/* League rank */}
+            {rankingsLoading ? (
+              <div style={rankShimmer} />
+            ) : rankings?.[rankKey] ? (
+              <span
+                style={{
+                  fontSize: "10px",
+                  color: "rgba(200,169,110,0.6)",
+                  marginTop: "3px",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {rankings[rankKey]}
+              </span>
+            ) : null}
           </div>
         ))}
       </div>
