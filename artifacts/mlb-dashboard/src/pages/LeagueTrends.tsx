@@ -139,7 +139,7 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
       {/* ── Floating sidebar — overlay only, does not affect layout ── */}
       <LeagueOverviewSidebar />
 
-      <div className="max-w-5xl mx-auto flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
 
         {/* ── Scoreboard Carousel ── */}
         <div id="scoreboard" style={{ scrollMarginTop: "108px" }}>

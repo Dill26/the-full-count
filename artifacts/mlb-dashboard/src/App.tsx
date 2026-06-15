@@ -163,7 +163,12 @@ function AppShell() {
         </div>
       </header>
 
-      <main className="px-6 py-10">
+      <main style={{
+        paddingTop: "40px",
+        paddingBottom: "40px",
+        paddingLeft: activeTab === "league" ? "calc(180px + 24px)" : "24px",
+        paddingRight: "24px",
+      }}>
         {activeTab === "league" && (
           <LeagueTrends
             onTeamClick={navigateToTeam}

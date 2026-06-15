@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
 const SECTIONS = [
   { id: "scoreboard",       label: "Scoreboard" },
@@ -14,22 +14,11 @@ const GOLD_DIM   = "rgba(200,169,110,0.4)";
 const GOLD_BRIGHT= "#e8d4a8";
 const NAV_BG     = "#1c1410";
 const BORDER     = "rgba(200,169,110,0.28)";
-const NAV_TOP    = 96; // px — matches sticky header height
+const SIDEBAR_W  = 180; // px — fixed width, always expanded
+const NAV_TOP    = 96;  // px — matches sticky header height
 
 export default function LeagueOverviewSidebar() {
-  const isLarge = () => typeof window !== "undefined" && window.innerWidth >= 1280;
-  const [expanded, setExpanded] = useState(isLarge());
   const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
-  const hovering = useRef(false);
-
-  // Track window resize → auto-expand/collapse based on viewport width
-  useEffect(() => {
-    const onResize = () => {
-      if (!hovering.current) setExpanded(isLarge());
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
 
   // Scroll listener — finds the last section whose top edge is at/above the
   // viewport threshold. This is the most reliable pattern for sidebar nav.
@@ -63,29 +52,17 @@ export default function LeagueOverviewSidebar() {
     window.scrollTo({ top, behavior: "smooth" });
   };
 
-  const handleMouseEnter = () => {
-    hovering.current = true;
-    setExpanded(true);
-  };
-  const handleMouseLeave = () => {
-    hovering.current = false;
-    setExpanded(isLarge());
-  };
-
   return (
     <div
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
       style={{
         position: "fixed",
         top: `${NAV_TOP}px`,
         left: 0,
-        width: expanded ? "140px" : "40px",
+        width: `${SIDEBAR_W}px`,
         height: `calc(100vh - ${NAV_TOP}px)`,
         backgroundColor: NAV_BG,
         borderRight: `1px solid ${BORDER}`,
         zIndex: 50,
-        transition: "width 0.22s ease",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
@@ -126,7 +103,7 @@ export default function LeagueOverviewSidebar() {
               }}
             />
 
-            {/* Label — fades in when expanded */}
+            {/* Label */}
             <span
               style={{
                 marginLeft: "10px",
@@ -134,8 +111,6 @@ export default function LeagueOverviewSidebar() {
                 fontWeight: active ? 600 : 400,
                 color: active ? GOLD_BRIGHT : GOLD,
                 whiteSpace: "nowrap",
-                opacity: expanded ? 1 : 0,
-                transition: "opacity 0.15s",
                 pointerEvents: "none",
                 userSelect: "none",
               }}
