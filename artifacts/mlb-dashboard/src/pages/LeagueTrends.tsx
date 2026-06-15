@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLeagueTrends, getMostRecentSeason, TeamL10, PlayerStat } from "@/hooks/useLeagueTrends";
 import LeagueLandscape from "@/components/LeagueLandscape";
 import ScoreboardCarousel from "@/components/ScoreboardCarousel";
+import DivisionStandings from "@/components/DivisionStandings";
 
 /* ─── Shared styles ─────────────────────────────────────────────── */
 const CARD: React.CSSProperties = {
@@ -137,6 +138,9 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
 
       {/* ── Scoreboard Carousel ── */}
       <ScoreboardCarousel onTeamClick={onTeamClick} />
+
+      {/* ── Division Standings ── */}
+      <DivisionStandings onTeamClick={onTeamClick} />
 
       {/* ── Hot / Cold Teams ── */}
       <div className="grid grid-cols-2 gap-6">
