@@ -114,6 +114,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
   const [games, setGames]     = useState<GameData[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage]       = useState(0);
+  const [query, setQuery]     = useState("");
   const todayStr = getTodayET();
 
   const fetchGames = useCallback(async () => {
@@ -137,7 +138,19 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
     return () => clearInterval(iv);
   }, [fetchGames]);
 
-  const pageCount = Math.max(1, Math.ceil(games.length / VISIBLE));
+  // Filter by query — match either team name or abbreviation
+  const filteredGames = query.trim() === "" ? games : games.filter((g) => {
+    const q = query.trim().toLowerCase();
+    return (
+      g.awayAbbr.toLowerCase().includes(q) ||
+      g.homeAbbr.toLowerCase().includes(q) ||
+      g.awayName.toLowerCase().includes(q) ||
+      g.homeName.toLowerCase().includes(q)
+    );
+  });
+
+  // Reset to page 0 any time filter changes (handled via key on the carousel)
+  const pageCount = Math.max(1, Math.ceil(filteredGames.length / VISIBLE));
   const safePage  = Math.min(page, pageCount - 1);
 
   const gold  = isDark ? "#c8a96e" : "#8a6a2e";
@@ -228,12 +241,53 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
         padding: "14px 16px 12px",
       }}
     >
-      {/* Header */}
-      <p style={{ ...LABEL, marginBottom: "12px" }}>
-        TODAY'S GAMES — {getDisplayDateET()}
-      </p>
+      {/* Header row: label + search bar */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
+        <p style={{ ...LABEL, margin: 0 }}>TODAY'S GAMES — {getDisplayDateET()}</p>
+
+        {/* Search bar */}
+        <div style={{ position: "relative", flexShrink: 0 }}>
+          <svg
+            viewBox="0 0 16 16"
+            style={{
+              position: "absolute", left: "8px", top: "50%", transform: "translateY(-50%)",
+              width: "12px", height: "12px", pointerEvents: "none",
+              color: isDark ? "rgba(255,255,255,0.35)" : "rgba(28,20,16,0.35)",
+            }}
+            fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+          >
+            <circle cx="6.5" cy="6.5" r="5" />
+            <line x1="10.5" y1="10.5" x2="14" y2="14" />
+          </svg>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setPage(0); }}
+            placeholder="Find a team..."
+            style={{
+              width: "178px",
+              paddingLeft: "26px", paddingRight: "8px",
+              paddingTop: "5px", paddingBottom: "5px",
+              fontSize: "11px",
+              backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(250,245,232,1)",
+              border: `1px solid ${isDark ? "rgba(255,255,255,0.12)" : "rgba(28,20,16,0.18)"}`,
+              borderRadius: "5px",
+              color: "var(--t-primary)",
+              outline: "none",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* No match state */}
+      {filteredGames.length === 0 && (
+        <p style={{ fontSize: "11px", color: "var(--t-secondary)", opacity: 0.6, textAlign: "center", padding: "18px 0 10px" }}>
+          No game found today
+        </p>
+      )}
 
       {/* Arrow + cards + arrow */}
+      {filteredGames.length > 0 && (
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
 
         {/* Left arrow */}
@@ -256,7 +310,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
               transition: "transform 0.28s ease",
             }}
           >
-            {games.map((g) => {
+            {filteredGames.map((g) => {
               const awayColor = scoreColor(g.awayScore, g.homeScore, g.state);
               const homeColor = scoreColor(g.homeScore, g.awayScore, g.state);
 
@@ -370,9 +424,10 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
           ›
         </button>
       </div>
+      )}
 
-      {/* Page dots */}
-      {pageCount > 1 && (
+      {/* Page dots — hidden when no filtered results */}
+      {filteredGames.length > 0 && pageCount > 1 && (
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "5px", marginTop: "10px" }}>
           {Array.from({ length: pageCount }).map((_, i) => (
             <button
