@@ -263,7 +263,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
             type="text"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0); }}
-            placeholder="Find a team..."
+            placeholder=""
             style={{
               width: "178px",
               paddingLeft: "26px", paddingRight: "8px",
