@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "@/context/ThemeContext";
+import { MLB_TEAMS } from "@/lib/teams";
 
 // ── Division IDs verified from live API ─────────────────────────────────────
 // AL West = 200, NL West = 203 (not the "obvious" 203/206)
@@ -43,7 +44,8 @@ function parseStandings(json: any): Division[] {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const teams: TeamRow[] = (rec.teamRecords ?? []).map((tr: any) => ({
       teamId:   tr.team?.id ?? 0,
-      teamName: tr.team?.name ?? "",
+      // standings API returns short names ("Yankees") — resolve full name by ID
+      teamName: MLB_TEAMS.find((t) => t.id === tr.team?.id)?.name ?? tr.team?.name ?? "",
       wins:     tr.wins ?? 0,
       losses:   tr.losses ?? 0,
       gb:       tr.divisionRank === "1" || tr.gamesBack === "-" || tr.gamesBack === "0"

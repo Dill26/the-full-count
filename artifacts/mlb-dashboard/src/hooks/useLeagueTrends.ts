@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { MLB_TEAMS } from "@/lib/teams";
 
 export interface TeamL10 {
   teamId: number;
@@ -51,9 +52,13 @@ async function fetchStandingsL10(season: number): Promise<{ hottest: TeamL10[]; 
         teamRecord.records?.splitRecords ?? [];
       const l10 = splitRecords.find((r) => r.type === "lastTen");
       if (!l10) continue;
+      // The standings API returns short names (e.g. "Yankees") — resolve the
+      // full name from MLB_TEAMS by ID so Dashboard's exact-match lookup works.
+      const fullName = MLB_TEAMS.find((t) => t.id === teamRecord.team.id)?.name
+        ?? teamRecord.team.name;
       teams.push({
         teamId: teamRecord.team.id,
-        teamName: teamRecord.team.name,
+        teamName: fullName,
         wins: l10.wins,
         losses: l10.losses,
       });
