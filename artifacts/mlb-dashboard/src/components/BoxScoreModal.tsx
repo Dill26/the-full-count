@@ -263,9 +263,10 @@ function TeamCircle({ abbr, size = 36 }: { abbr: string; size?: number }) {
 interface Props {
   gamePk: number;
   onClose: () => void;
+  onTeamClick?: (teamName: string) => void;
 }
 
-export default function BoxScoreModal({ gamePk, onClose }: Props) {
+export default function BoxScoreModal({ gamePk, onClose, onTeamClick }: Props) {
   const { isDark } = useTheme();
   const [feed, setFeed]       = useState<FeedData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -337,6 +338,12 @@ export default function BoxScoreModal({ gamePk, onClose }: Props) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
+
+  // Combined: close modal then navigate to team
+  const handleTeamNavigate = useCallback((teamName: string) => {
+    onClose();
+    onTeamClick?.(teamName);
+  }, [onClose, onTeamClick]);
 
   // ── Tokens ─────────────────────────────────────────────────────────────
   const gold    = isDark ? "#c8a96e" : "#8a6a2e";
@@ -428,7 +435,7 @@ export default function BoxScoreModal({ gamePk, onClose }: Props) {
 
           {/* ── Preview game ── */}
           {!loading && !error && feed?.type === "preview" && (
-            <PreviewView data={feed.data} isDark={isDark} gold={gold} muted={muted} LABEL={LABEL} />
+            <PreviewView data={feed.data} isDark={isDark} gold={gold} muted={muted} LABEL={LABEL} onTeamNavigate={handleTeamNavigate} />
           )}
 
           {/* ── Live / Final ── */}
@@ -443,6 +450,7 @@ export default function BoxScoreModal({ gamePk, onClose }: Props) {
               LABEL={LABEL}
               TH={TH}
               TD={TD}
+              onTeamNavigate={handleTeamNavigate}
             />
           )}
 
@@ -454,19 +462,26 @@ export default function BoxScoreModal({ gamePk, onClose }: Props) {
 
 // ── Preview view ───────────────────────────────────────────────────────────
 function PreviewView({
-  data, isDark, gold, muted, LABEL,
+  data, isDark, gold, muted, LABEL, onTeamNavigate,
 }: {
   data: PreviewData;
   isDark: boolean;
   gold: string;
   muted: string;
   LABEL: React.CSSProperties;
+  onTeamNavigate?: (teamName: string) => void;
 }) {
+  const canNav = !!onTeamNavigate;
   return (
     <>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "20px", marginBottom: "20px" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: canNav ? "pointer" : "default" }}
+          onClick={() => onTeamNavigate?.(data.awayName)}
+          onMouseEnter={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "0.9"; }}
+          onMouseLeave={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+        >
           <TeamCircle abbr={data.awayAbbr} size={44} />
           <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--t-primary)" }}>{data.awayAbbr}</span>
           {data.awayRecord && <span style={{ fontSize: "11px", color: muted }}>{data.awayRecord}</span>}
@@ -477,7 +492,12 @@ function PreviewView({
           <div style={{ fontSize: "11px", color: muted, marginTop: "4px" }}>{data.firstPitch}</div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", cursor: canNav ? "pointer" : "default" }}
+          onClick={() => onTeamNavigate?.(data.homeName)}
+          onMouseEnter={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "0.9"; }}
+          onMouseLeave={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+        >
           <TeamCircle abbr={data.homeAbbr} size={44} />
           <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--t-primary)" }}>{data.homeAbbr}</span>
           {data.homeRecord && <span style={{ fontSize: "11px", color: muted }}>{data.homeRecord}</span>}
@@ -520,7 +540,7 @@ function PreviewView({
 
 // ── Game view (live / final) ───────────────────────────────────────────────
 function GameView({
-  data, isDark, gold, muted, border, rowEven, LABEL, TH, TD,
+  data, isDark, gold, muted, border, rowEven, LABEL, TH, TD, onTeamNavigate,
 }: {
   data: BoxScoreData;
   isDark: boolean;
@@ -531,8 +551,10 @@ function GameView({
   LABEL: React.CSSProperties;
   TH: React.CSSProperties;
   TD: React.CSSProperties;
+  onTeamNavigate?: (teamName: string) => void;
 }) {
   const { away, home } = { away: data.awayTeam, home: data.homeTeam };
+  const canNav = !!onTeamNavigate;
 
   // ── Header ──────────────────────────────────────────────────────────────
   const awayWins  = away.runs > home.runs;
@@ -546,7 +568,12 @@ function GameView({
     <>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px", marginBottom: "8px" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", minWidth: "80px" }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", minWidth: "80px", cursor: canNav ? "pointer" : "default" }}
+          onClick={() => onTeamNavigate?.(away.name)}
+          onMouseEnter={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "0.9"; }}
+          onMouseLeave={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+        >
           <TeamCircle abbr={away.abbr} size={44} />
           <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--t-primary)" }}>{away.abbr}</span>
           {away.wins !== undefined && (
@@ -560,7 +587,12 @@ function GameView({
           <span style={scoreStyle(homeWins)}>{home.runs}</span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", minWidth: "80px" }}>
+        <div
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "5px", minWidth: "80px", cursor: canNav ? "pointer" : "default" }}
+          onClick={() => onTeamNavigate?.(home.name)}
+          onMouseEnter={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "0.9"; }}
+          onMouseLeave={(e) => { if (canNav) (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+        >
           <TeamCircle abbr={home.abbr} size={44} />
           <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--t-primary)" }}>{home.abbr}</span>
           {home.wins !== undefined && (

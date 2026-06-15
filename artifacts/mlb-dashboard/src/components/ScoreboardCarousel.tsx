@@ -457,7 +457,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
 
     {/* Box score modal */}
     {selectedPk !== null && (
-      <BoxScoreModal gamePk={selectedPk} onClose={() => setSelectedPk(null)} />
+      <BoxScoreModal gamePk={selectedPk} onClose={() => setSelectedPk(null)} onTeamClick={onTeamClick} />
     )}
     </>
   );
