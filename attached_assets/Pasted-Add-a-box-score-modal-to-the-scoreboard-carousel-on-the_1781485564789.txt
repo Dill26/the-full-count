@@ -1,0 +1,84 @@
+Add a box score modal to the scoreboard 
+carousel on the League Trends page.
+
+TRIGGER:
+When a user clicks anywhere on a game 
+card in the carousel a modal overlay 
+opens showing the full box score for 
+that game.
+Clicking outside the modal or an X 
+button in the top right closes it.
+
+MODAL LAYOUT:
+Clean centered modal with a dark overlay 
+behind it. Same cream card background.
+Max width 700px.
+
+HEADER SECTION:
+Team names and logos (use the colored 
+circle abbreviations matching existing 
+card style)
+Final score displayed large and bold
+Game status (Final / Live inning / 
+Upcoming)
+Date and venue below in small muted text
+
+LINE SCORE SECTION:
+Innings across the top (1 through 9 
+plus extras if applicable)
+Away team row with runs per inning
+Home team row with runs per inning
+R / H / E totals on the right
+Matching ESPN style layout
+
+BATTING STATS TABLE:
+Two tables — away team on top, 
+home team below
+Each separated by team name as header
+Columns: Player, AB, R, H, RBI, BB, K, AVG
+Show all batters who appeared in the game
+Bold the player name for any home runs
+
+PITCHING STATS TABLE:
+Two tables — away team pitchers, 
+home team pitchers
+Columns: Pitcher, IP, H, R, ER, BB, K, ERA
+Show winning pitcher with W indicator
+Show losing pitcher with L indicator
+Show save pitcher with S indicator
+
+FOOTER:
+Win/Loss/Save pitcher summary line 
+matching ESPN style:
+"W: Pitcher Name (8-3) | 
+L: Pitcher Name (4-7) | 
+S: Pitcher Name (18)"
+
+STYLING:
+Same cream card background (#faf5e8)
+Same border styling as rest of app
+Section headers in same small caps 
+gold style as other card headers
+Alternating subtle row shading on 
+stat tables for readability
+Scrollable if content exceeds screen height
+
+DATA:
+Pull box score data from the MLB Stats 
+API game feed endpoint:
+https://statsapi.mlb.com/api/v1.1/game/
+{gamePk}/feed/live
+Use the gamePk from the schedule 
+endpoint already being used for 
+the carousel.
+
+Only show box score for completed or 
+in-progress games. For upcoming games 
+show a clean preview instead:
+- Probable starting pitchers
+- Season records for both teams
+- First pitch time and venue
+
+Do not touch any other pages 
+or functionality.
+Keep all other features exactly as is.

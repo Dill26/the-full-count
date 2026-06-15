@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTheme } from "@/context/ThemeContext";
+import BoxScoreModal from "./BoxScoreModal";
 
 // ── Team primary colors ────────────────────────────────────────────────────────
 const TEAM_PRIMARY: Record<string, string> = {
@@ -111,10 +112,11 @@ interface Props {
 
 export default function ScoreboardCarousel({ onTeamClick }: Props) {
   const { isDark } = useTheme();
-  const [games, setGames]     = useState<GameData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage]       = useState(0);
-  const [query, setQuery]     = useState("");
+  const [games, setGames]         = useState<GameData[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [page, setPage]           = useState(0);
+  const [query, setQuery]         = useState("");
+  const [selectedPk, setSelectedPk] = useState<number | null>(null);
   const todayStr = getTodayET();
 
   const fetchGames = useCallback(async () => {
@@ -233,6 +235,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
 
   // ── Main render ────────────────────────────────────────────────────────────
   return (
+    <>
     <div
       style={{
         backgroundColor: "var(--t-card)",
@@ -328,6 +331,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
               return (
                 <div
                   key={g.gamePk}
+                  onClick={() => setSelectedPk(g.gamePk)}
                   style={{
                     minWidth: `${CARD_W}px`,
                     width: `${CARD_W}px`,
@@ -336,6 +340,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
                     borderRadius: "7px",
                     padding: "10px 8px 8px",
                     display: "flex", flexDirection: "column", gap: "4px",
+                    cursor: "pointer",
                   }}
                 >
                   {/* Teams + scores */}
@@ -352,7 +357,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
                           cursor: onTeamClick ? "pointer" : "default",
                           textAlign: "center", lineHeight: 1,
                         }}
-                        onClick={() => onTeamClick?.(g.awayName)}
+                        onClick={(e) => { e.stopPropagation(); onTeamClick?.(g.awayName); }}
                       >
                         {g.awayAbbr}
                       </span>
@@ -380,7 +385,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
                           cursor: onTeamClick ? "pointer" : "default",
                           textAlign: "center", lineHeight: 1,
                         }}
-                        onClick={() => onTeamClick?.(g.homeName)}
+                        onClick={(e) => { e.stopPropagation(); onTeamClick?.(g.homeName); }}
                       >
                         {g.homeAbbr}
                       </span>
@@ -449,5 +454,11 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
         </div>
       )}
     </div>
+
+    {/* Box score modal */}
+    {selectedPk !== null && (
+      <BoxScoreModal gamePk={selectedPk} onClose={() => setSelectedPk(null)} />
+    )}
+    </>
   );
 }
