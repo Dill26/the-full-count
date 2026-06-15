@@ -31,33 +31,34 @@ export default function LeagueOverviewSidebar() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // IntersectionObserver — highlights the section currently near the top of the viewport
+  // Scroll listener — finds the last section whose top edge is at/above the
+  // viewport threshold. This is the most reliable pattern for sidebar nav.
   useEffect(() => {
-    const observers: IntersectionObserver[] = [];
-    const visible = new Map<string, boolean>();
+    const THRESHOLD = NAV_TOP + 32; // px below viewport top to trigger activation
 
-    SECTIONS.forEach(({ id }) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((e) => visible.set(id, e.isIntersecting));
-          const first = SECTIONS.find((s) => visible.get(s.id));
-          if (first) setActiveId(first.id);
-        },
-        { rootMargin: "-8% 0px -82% 0px", threshold: 0 },
-      );
-      obs.observe(el);
-      observers.push(obs);
-    });
+    const updateActive = () => {
+      const scrollTop = window.scrollY;
+      let current = SECTIONS[0].id;
+      for (const { id } of SECTIONS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const elTop = el.getBoundingClientRect().top + scrollTop;
+        if (elTop <= scrollTop + THRESHOLD) {
+          current = id;
+        }
+      }
+      setActiveId(current);
+    };
 
-    return () => observers.forEach((o) => o.disconnect());
+    updateActive(); // run on mount to set initial state
+    window.addEventListener("scroll", updateActive, { passive: true });
+    return () => window.removeEventListener("scroll", updateActive);
   }, []);
 
   const scrollTo = (id: string) => {
+    setActiveId(id); // immediate visual feedback on click
     const el = document.getElementById(id);
     if (!el) return;
-    // Offset scroll by header height so section isn't hidden under sticky nav
     const top = el.getBoundingClientRect().top + window.scrollY - NAV_TOP - 12;
     window.scrollTo({ top, behavior: "smooth" });
   };
