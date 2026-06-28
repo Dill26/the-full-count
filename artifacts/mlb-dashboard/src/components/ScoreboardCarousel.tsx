@@ -245,11 +245,11 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
       }}
     >
       {/* Header row: label + search bar */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
+      <div className="scoreboard-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
         <p style={{ ...LABEL, margin: 0 }}>TODAY'S GAMES — {getDisplayDateET()}</p>
 
         {/* Search bar */}
-        <div style={{ position: "relative", flexShrink: 0 }}>
+        <div className="scoreboard-search-wrapper" style={{ position: "relative", flexShrink: 0 }}>
           <svg
             viewBox="0 0 16 16"
             style={{
@@ -267,6 +267,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0); }}
             placeholder=""
+            className="scoreboard-search-input"
             style={{
               width: "178px",
               paddingLeft: "26px", paddingRight: "8px",

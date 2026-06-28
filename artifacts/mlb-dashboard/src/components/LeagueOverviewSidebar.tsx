@@ -54,6 +54,7 @@ export default function LeagueOverviewSidebar() {
 
   return (
     <div
+      className="league-sidebar"
       style={{
         position: "fixed",
         top: `${NAV_TOP}px`,
@@ -105,6 +106,7 @@ export default function LeagueOverviewSidebar() {
 
             {/* Label */}
             <span
+              className="sidebar-label"
               style={{
                 marginLeft: "10px",
                 fontSize: "12px",

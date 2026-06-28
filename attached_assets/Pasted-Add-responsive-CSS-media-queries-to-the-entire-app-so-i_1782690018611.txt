@@ -1,0 +1,89 @@
+Add responsive CSS media queries to the 
+entire app so it looks great on all 
+device sizes. The desktop version must 
+remain exactly as it currently looks.
+Only the layout should change on 
+smaller screens.
+
+BREAKPOINTS TO TARGET:
+Desktop: 1200px and above — no changes, 
+keep exactly as is
+Laptop: 992px to 1199px — minor 
+adjustments only
+Tablet: 768px to 991px — medium layout 
+changes
+Mobile: below 768px — significant 
+layout restructuring
+
+MOBILE SPECIFIC CHANGES (below 768px):
+
+Navigation:
+- Top nav tabs stack or become a 
+  hamburger menu
+- Left sidebar on League Overview 
+  hides completely on mobile
+- App name stays visible in top bar
+
+League Overview page:
+- Scoreboard carousel cards shrink 
+  to show 1-2 at a time
+- Standings 6-column grid becomes 
+  2 columns stacked (AL top, NL bottom)
+  or a horizontal scroll
+- WHO'S HOT and WHO'S COLD stack 
+  vertically instead of side by side
+- League Landscape chart scales down 
+  to fit screen width
+- League Leaders cards scroll 
+  horizontally or stack vertically
+
+Team Analysis page:
+- 6 stat banner cards wrap to 
+  2 rows of 3 or 3 rows of 2
+- Win/Loss chart scales to full 
+  mobile width
+- Last 5 games cards stay full width
+
+Player Analysis page:
+- Stat cards wrap to 2 rows of 3
+- Career trajectory chart scales 
+  to full mobile width
+- Toggle buttons wrap if needed
+
+Record Watch page:
+- 3x3 grid becomes single column 
+  scroll on mobile
+- Each card full width
+- Progress bars stay intact
+
+Daily Brief page:
+- Already text based — just ensure 
+  proper padding and font sizing 
+  on mobile
+
+TABLET SPECIFIC (768px to 991px):
+- Standings becomes 3 columns 
+  (AL and NL each in one row)
+- League Landscape chart scales down
+- Sidebar collapses to icon only
+- Most grid layouts go from 3 
+  columns to 2 columns
+
+GENERAL RULES:
+- No horizontal scrolling on mobile 
+  except where explicitly noted
+- All text remains readable — minimum 
+  14px font size on mobile
+- All buttons and clickable elements 
+  minimum 44px touch target on mobile
+- Padding and margins scale down 
+  proportionally on smaller screens
+- Images and charts never overflow 
+  their containers
+
+CRITICAL:
+Desktop layout at 1200px and above 
+must be completely unchanged.
+Test every page at every breakpoint.
+Do not hardcode any widths in pixels 
+where percentages would work better.

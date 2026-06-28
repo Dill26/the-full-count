@@ -93,21 +93,24 @@ export default function DivisionStandings({ onTeamClick }: Props) {
 
   if (loading) {
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "10px" }}>
-        {DIVISION_ORDER.map((id) => (
-          <div key={id} style={{
-            backgroundColor: "var(--t-card)",
-            border: "1px solid var(--t-card-border)",
-            borderRadius: "8px",
-            height: "148px",
-          }} />
-        ))}
+      <div className="divisions-scroll-wrapper">
+        <div className="divisions-grid">
+          {DIVISION_ORDER.map((id) => (
+            <div key={id} style={{
+              backgroundColor: "var(--t-card)",
+              border: "1px solid var(--t-card-border)",
+              borderRadius: "8px",
+              height: "148px",
+            }} />
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "10px" }}>
+    <div className="divisions-scroll-wrapper">
+    <div className="divisions-grid">
       {divisions.map(({ divisionId, teams }) => (
         <div
           key={divisionId}
@@ -195,6 +198,7 @@ export default function DivisionStandings({ onTeamClick }: Props) {
           )}
         </div>
       ))}
+    </div>
     </div>
   );
 }

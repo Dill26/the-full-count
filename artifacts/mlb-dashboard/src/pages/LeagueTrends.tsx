@@ -152,7 +152,7 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
         </div>
 
         {/* ── Hot / Cold Teams ── */}
-        <div id="whos-hot" className="grid grid-cols-2 gap-6" style={{ scrollMarginTop: "108px" }}>
+        <div id="whos-hot" className="hot-cold-grid" style={{ scrollMarginTop: "108px" }}>
           <div className="flex flex-col gap-4">
             <h2 className="text-base font-bold tracking-tight uppercase text-center" style={{ color: "var(--t-win)" }}>
               Who's Hot
@@ -181,10 +181,10 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
         </div>
 
         {/* ── Leaders / Laggards ── */}
-        <div id="league-leaders" className="grid grid-cols-2 gap-6" style={{ scrollMarginTop: "108px" }}>
+        <div id="league-leaders" className="leaders-grid" style={{ scrollMarginTop: "108px" }}>
           <div className="flex flex-col gap-3">
             <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Leaders</p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="stat-cards-grid">
               <StatCard title="HR Leaders"  players={data.hrLeaders}  onPlayerClick={onPlayerClick} />
               <StatCard title="AVG Leaders" players={data.avgLeaders} onPlayerClick={onPlayerClick} />
               <StatCard title="OPS Leaders" players={data.opsLeaders} onPlayerClick={onPlayerClick} />
@@ -193,7 +193,7 @@ export default function LeagueTrends({ onTeamClick, onPlayerClick }: LeagueTrend
           </div>
           <div className="flex flex-col gap-3">
             <p className="text-center" style={{ ...LABEL, paddingTop: "4px" }}>League Losers</p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="stat-cards-grid">
               <StatCard title="HR Laggards"  players={data.hrLaggards}  onPlayerClick={onPlayerClick} />
               <StatCard title="AVG Laggards" players={data.avgLaggards} onPlayerClick={onPlayerClick} />
               <StatCard title="OPS Laggards" players={data.opsLaggards} onPlayerClick={onPlayerClick} />

@@ -120,7 +120,7 @@ function AppShell() {
           borderBottom: "2px solid var(--t-gold)",
         }}
       >
-        <div className="max-w-5xl mx-auto px-6 pt-5 pb-0">
+        <div className="nav-header">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <svg
@@ -144,7 +144,7 @@ function AppShell() {
             <ThemeToggle />
           </div>
 
-          <nav className="flex gap-1">
+          <nav className="nav-tabs">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -163,12 +163,7 @@ function AppShell() {
         </div>
       </header>
 
-      <main style={{
-        paddingTop: "40px",
-        paddingBottom: "40px",
-        paddingLeft: activeTab === "league" ? "calc(180px + 24px)" : "24px",
-        paddingRight: "24px",
-      }}>
+      <main className={`app-main${activeTab === "league" ? " league-active" : ""}`}>
         {activeTab === "league" && (
           <LeagueTrends
             onTeamClick={navigateToTeam}

@@ -154,7 +154,7 @@ export default function RecordWatch() {
 
       {/* Expanded single-card view */}
       {isExpanded && (
-        <div style={{ maxWidth: "680px", margin: "0 auto" }}>
+        <div className="record-watch-expanded" style={{ maxWidth: "680px", margin: "0 auto" }}>
           <CategoryCard cat={filtered[0]} expanded />
         </div>
       )}
@@ -164,10 +164,7 @@ export default function RecordWatch() {
         <>
           {/* Column headers — only show when not filtering */}
           {!trimmed && (
-            <div
-              className="grid"
-              style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}
-            >
+            <div className="record-watch-col-headers">
               {COL_HEADERS.map((col) => (
                 <p key={col.label} className="text-center" style={COL_HEADER_STYLE}>
                   {col.label}
@@ -177,12 +174,11 @@ export default function RecordWatch() {
           )}
 
           <div
-            className="grid"
+            className="record-watch-grid"
             style={{
               gridTemplateColumns: trimmed ? `repeat(${Math.min(filtered.length, 3)}, 1fr)` : "repeat(3, 1fr)",
               gridTemplateRows: trimmed ? undefined : "repeat(3, auto)",
               gridAutoFlow: trimmed ? undefined : "column",
-              gap: "10px",
             }}
           >
             {filtered.map((cat) => (

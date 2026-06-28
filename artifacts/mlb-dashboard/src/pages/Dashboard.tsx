@@ -293,10 +293,7 @@ function StatsBanner({
 
   return (
     <div className="mb-6">
-      <div
-        className="grid gap-2"
-        style={{ gridTemplateColumns: "repeat(6, 1fr)" }}
-      >
+      <div className="stats-banner-grid">
         {items.map(({ label, rankKey, value }) => (
           <div
             key={label}
