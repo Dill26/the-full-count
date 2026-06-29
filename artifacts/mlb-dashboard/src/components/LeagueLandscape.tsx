@@ -30,6 +30,11 @@ function sosRadius(rank: number): number {
   return Math.max(12, 8 + ((31 - rank) / 30) * 16);
 }
 
+// Mobile bubble radius = max(7, 4 + ((31 - rank) / 30) * 8)  (≈40% of desktop)
+function sosRadiusMobile(rank: number): number {
+  return Math.max(7, 4 + ((31 - rank) / 30) * 8);
+}
+
 // ── Hardcoded payroll tiers ───────────────────────────────────────────────────
 const TIER_COLORS: Record<number, string> = {
   1: "#8B0000",
@@ -185,33 +190,35 @@ function makeQuadrantPlugin(isDark: boolean): Plugin<"bubble"> {
   };
 }
 
-const BUBBLE_LABEL_PLUGIN: Plugin<"bubble"> = {
-  id: "bubbleLabels",
-  afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    chart.data.datasets.forEach((dataset, di) => {
-      const meta = chart.getDatasetMeta(di);
-      if (meta.hidden) return;
-      (dataset.data as LandscapePoint[]).forEach((point, idx) => {
-        const elem = meta.data[idx];
-        if (!elem) return;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { x, y } = (elem as any).getProps(["x", "y"], true) as { x: number; y: number };
-        ctx.save();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 9px system-ui, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.shadowColor = "rgba(0,0,0,0.5)";
-        ctx.shadowBlur = 2;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 1;
-        ctx.fillText(point.abbr, x, y);
-        ctx.restore();
+function makeBubbleLabelPlugin(isMobile: boolean): Plugin<"bubble"> {
+  return {
+    id: "bubbleLabels",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      chart.data.datasets.forEach((dataset, di) => {
+        const meta = chart.getDatasetMeta(di);
+        if (meta.hidden) return;
+        (dataset.data as LandscapePoint[]).forEach((point, idx) => {
+          const elem = meta.data[idx];
+          if (!elem) return;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { x, y } = (elem as any).getProps(["x", "y"], true) as { x: number; y: number };
+          ctx.save();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `bold ${isMobile ? "7" : "9"}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(0,0,0,0.5)";
+          ctx.shadowBlur = 2;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 1;
+          ctx.fillText(point.abbr, x, y);
+          ctx.restore();
+        });
       });
-    });
-  },
-};
+    },
+  };
+}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 interface LeagueLandscapeProps {
@@ -226,7 +233,15 @@ export default function LeagueLandscape({ onTeamClick }: LeagueLandscapeProps) {
   const [error, setError] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [hoveredFilter, setHoveredFilter] = useState<HoveredFilter | null>(null);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+
+  // Track viewport width for mobile bubble sizing
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Stable refs so options/onClick closure never becomes stale
   const onTeamClickRef = useRef(onTeamClick);
@@ -363,25 +378,31 @@ export default function LeagueLandscape({ onTeamClick }: LeagueLandscapeProps) {
   );
 
   // ── Chart config ────────────────────────────────────────────────────────────
-  const chartData = useMemo(() => ({
-    datasets: [{
-      data: points,
-      backgroundColor: points.map((p) => {
-        const active = hoveredFilter === null || isActive(p, hoveredFilter);
-        return hexToRgba(p.color, active ? 0.83 : 0.12);
-      }),
-      borderColor: points.map((p) => {
-        const active = hoveredFilter === null || isActive(p, hoveredFilter);
-        return active ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.15)";
-      }),
-      borderWidth: 2,
-      hoverBorderWidth: 3,
-    }],
-  }), [points, hoveredFilter]);
+  const chartData = useMemo(() => {
+    const scaledPoints = points.map((p) => ({
+      ...p,
+      r: isMobile ? sosRadiusMobile(p.sosRank) : p.r,
+    }));
+    return {
+      datasets: [{
+        data: scaledPoints,
+        backgroundColor: scaledPoints.map((p) => {
+          const active = hoveredFilter === null || isActive(p, hoveredFilter);
+          return hexToRgba(p.color, active ? 0.83 : 0.12);
+        }),
+        borderColor: scaledPoints.map((p) => {
+          const active = hoveredFilter === null || isActive(p, hoveredFilter);
+          return active ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.15)";
+        }),
+        borderWidth: 2,
+        hoverBorderWidth: 3,
+      }],
+    };
+  }, [points, hoveredFilter, isMobile]);
 
   const plugins = useMemo<Plugin<"bubble">[]>(
-    () => [makeQuadrantPlugin(isDark), BUBBLE_LABEL_PLUGIN],
-    [isDark]
+    () => [makeQuadrantPlugin(isDark), makeBubbleLabelPlugin(isMobile)],
+    [isDark, isMobile]
   );
 
   const options = useMemo(() => ({
@@ -504,7 +525,7 @@ export default function LeagueLandscape({ onTeamClick }: LeagueLandscapeProps) {
           <div className="px-4 pt-4 pb-2">
             <div
               ref={chartContainerRef}
-              style={{ position: "relative", height: "420px" }}
+              style={{ position: "relative", height: isMobile ? "320px" : "420px" }}
             >
               <Bubble
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any

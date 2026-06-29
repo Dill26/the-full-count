@@ -159,32 +159,65 @@ export default function RecordWatch() {
         </div>
       )}
 
-      {/* Normal 3×3 grid (full set or multi-match filtered) */}
+      {/* Normal grid view */}
       {!isExpanded && filtered.length > 0 && (
         <>
-          {/* Column headers — only show when not filtering */}
+          {/* ── Desktop: col headers + column-flow grid (hidden on mobile) ── */}
           {!trimmed && (
-            <div className="record-watch-col-headers">
-              {COL_HEADERS.map((col) => (
-                <p key={col.label} className="text-center" style={COL_HEADER_STYLE}>
-                  {col.label}
-                </p>
+            <div className="record-watch-desktop-only">
+              <div className="record-watch-col-headers">
+                {COL_HEADERS.map((col) => (
+                  <p key={col.label} className="text-center" style={COL_HEADER_STYLE}>
+                    {col.label}
+                  </p>
+                ))}
+              </div>
+              <div
+                className="record-watch-grid"
+                style={{
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gridTemplateRows: "repeat(3, auto)",
+                  gridAutoFlow: "column",
+                }}
+              >
+                {filtered.map((cat) => (
+                  <CategoryCard key={cat.id} cat={cat} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── Mobile: grouped sections with header per group (hidden on desktop) ── */}
+          {!trimmed && (
+            <div className="record-watch-mobile-groups">
+              {COL_HEADERS.map((group) => (
+                <div key={group.label}>
+                  <p className="text-center" style={{ ...COL_HEADER_STYLE, marginBottom: "10px" }}>
+                    {group.label}
+                  </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {group.indices.map((i) =>
+                      filtered[i] ? <CategoryCard key={filtered[i].id} cat={filtered[i]} /> : null
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           )}
 
-          <div
-            className="record-watch-grid"
-            style={{
-              gridTemplateColumns: trimmed ? `repeat(${Math.min(filtered.length, 3)}, 1fr)` : "repeat(3, 1fr)",
-              gridTemplateRows: trimmed ? undefined : "repeat(3, auto)",
-              gridAutoFlow: trimmed ? undefined : "column",
-            }}
-          >
-            {filtered.map((cat) => (
-              <CategoryCard key={cat.id} cat={cat} />
-            ))}
-          </div>
+          {/* ── Filtered multi-match grid (both desktop and mobile) ── */}
+          {trimmed && (
+            <div
+              className="record-watch-grid"
+              style={{
+                gridTemplateColumns: `repeat(${Math.min(filtered.length, 3)}, 1fr)`,
+              }}
+            >
+              {filtered.map((cat) => (
+                <CategoryCard key={cat.id} cat={cat} />
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

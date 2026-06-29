@@ -100,10 +100,7 @@ function parseGame(g: any): GameData {
 }
 
 // ── Layout constants ───────────────────────────────────────────────────────────
-const VISIBLE = 4;
-const CARD_W  = 180;
 const CARD_GAP = 12;
-const CARD_STEP = CARD_W + CARD_GAP; // 192 px per slot
 
 // ── Component ──────────────────────────────────────────────────────────────────
 interface Props {
@@ -117,7 +114,19 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
   const [page, setPage]           = useState(0);
   const [query, setQuery]         = useState("");
   const [selectedPk, setSelectedPk] = useState<number | null>(null);
+  const [isMobile, setIsMobile]   = useState(() => window.innerWidth < 768);
   const todayStr = getTodayET();
+
+  // Track viewport width for responsive card sizing
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const CARD_W = isMobile ? 140 : 180;
+  const CARD_STEP = CARD_W + CARD_GAP;
+  const VISIBLE = isMobile ? 2 : 4;
 
   const fetchGames = useCallback(async () => {
     try {

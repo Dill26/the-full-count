@@ -294,6 +294,8 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
+.record-watch-desktop-only { display: block; }
+.record-watch-mobile-groups { display: none; }
 
 /* ── Laptop (992px – 1199px): minor adjustments only ───────────────────────── */
 @media (min-width: 992px) and (max-width: 1199px) {
@@ -367,9 +369,11 @@
   /* Stats banner → 3 cols */
   .stats-banner-grid { grid-template-columns: repeat(3, 1fr); }
 
-  /* Record Watch → 1 col */
+  /* Record Watch → grouped mobile sections */
+  .record-watch-desktop-only { display: none !important; }
+  .record-watch-mobile-groups { display: flex; flex-direction: column; gap: 20px; }
+  /* Filtered (trimmed) case: the grid is still shown, single-col */
   .record-watch-grid { grid-template-columns: 1fr !important; grid-auto-flow: row !important; }
-  .record-watch-col-headers { grid-template-columns: 1fr !important; }
   .record-watch-expanded { max-width: 100% !important; }
 
   /* Scoreboard carousel — wrap header on narrow screens */
