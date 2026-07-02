@@ -1,0 +1,5 @@
+{
+  "buildCommand": "cd artifacts/mlb-dashboard && npm install && npm run build",
+  "outputDirectory": "artifacts/mlb-dashboard/dist",
+  "installCommand": "cd artifacts/mlb-dashboard && npm install"
+}
