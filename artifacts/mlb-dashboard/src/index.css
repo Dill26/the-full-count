@@ -376,8 +376,4 @@
   .record-watch-grid { grid-template-columns: 1fr !important; grid-auto-flow: row !important; }
   .record-watch-expanded { max-width: 100% !important; }
 
-  /* Scoreboard carousel — wrap header on narrow screens */
-  .scoreboard-header { flex-wrap: wrap; }
-  .scoreboard-search-wrapper { width: 100%; }
-  .scoreboard-search-input { width: 100% !important; box-sizing: border-box; }
 }

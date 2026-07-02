@@ -68,7 +68,7 @@ function parseGame(g: any): GameData {
 
   let statusLine = "";
   if (state === "final") {
-    statusLine = g.status?.detailedState === "Game Over" ? "Final" : "Final";
+    statusLine = "Final";
   } else if (state === "live") {
     const ls = g.linescore;
     const inning = ls?.currentInningOrdinal ?? "";
@@ -99,9 +99,6 @@ function parseGame(g: any): GameData {
   };
 }
 
-// ── Layout constants ───────────────────────────────────────────────────────────
-const CARD_GAP = 12;
-
 // ── Component ──────────────────────────────────────────────────────────────────
 interface Props {
   onTeamClick?: (teamName: string) => void;
@@ -109,24 +106,25 @@ interface Props {
 
 export default function ScoreboardCarousel({ onTeamClick }: Props) {
   const { isDark } = useTheme();
-  const [games, setGames]         = useState<GameData[]>([]);
-  const [loading, setLoading]     = useState(true);
-  const [page, setPage]           = useState(0);
-  const [query, setQuery]         = useState("");
+  const [games, setGames]           = useState<GameData[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [page, setPage]             = useState(0);
+  const [query, setQuery]           = useState("");
   const [selectedPk, setSelectedPk] = useState<number | null>(null);
-  const [isMobile, setIsMobile]   = useState(() => window.innerWidth < 768);
+  const [isMobile, setIsMobile]     = useState(() => window.innerWidth < 768);
   const todayStr = getTodayET();
 
-  // Track viewport width for responsive card sizing
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const CARD_W = isMobile ? 140 : 180;
+  // ── Layout constants (mobile vs desktop) ──────────────────────────────────
+  const CARD_W    = isMobile ? 85  : 180;
+  const CARD_GAP  = isMobile ? 6   : 12;
   const CARD_STEP = CARD_W + CARD_GAP;
-  const VISIBLE = isMobile ? 2 : 4;
+  const VISIBLE   = 4;
 
   const fetchGames = useCallback(async () => {
     try {
@@ -149,7 +147,6 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
     return () => clearInterval(iv);
   }, [fetchGames]);
 
-  // Filter by query — match either team name or abbreviation
   const filteredGames = query.trim() === "" ? games : games.filter((g) => {
     const q = query.trim().toLowerCase();
     return (
@@ -160,7 +157,6 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
     );
   });
 
-  // Reset to page 0 any time filter changes (handled via key on the carousel)
   const pageCount = Math.max(1, Math.ceil(filteredGames.length / VISIBLE));
   const safePage  = Math.min(page, pageCount - 1);
 
@@ -187,9 +183,10 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
     return "var(--t-primary)";
   }
 
+  const arrowSize = isMobile ? "22px" : "28px";
   const arrowBtn = (disabled: boolean): React.CSSProperties => ({
     flexShrink: 0,
-    width: "28px", height: "28px",
+    width: arrowSize, height: arrowSize,
     borderRadius: "50%",
     border: "1px solid var(--t-card-border)",
     backgroundColor: "transparent",
@@ -199,6 +196,18 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
     color: disabled ? muted : "var(--t-primary)",
     opacity: disabled ? 0.35 : 1,
     transition: "opacity 0.15s",
+  });
+
+  // ── Team circle ─────────────────────────────────────────────────────────────
+  const circle = (abbr: string, size: number): React.CSSProperties => ({
+    width: `${size}px`, height: `${size}px`,
+    borderRadius: "50%",
+    backgroundColor: TEAM_PRIMARY[abbr] ?? "#555",
+    display: "flex", alignItems: "center", justifyContent: "center",
+    fontSize: abbr.length > 2 ? "5px" : "6px",
+    fontWeight: 700, color: "#ffffff",
+    letterSpacing: "-0.02em",
+    flexShrink: 0,
   });
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -250,20 +259,31 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
         backgroundColor: "var(--t-card)",
         border: "1px solid var(--t-card-border)",
         borderRadius: "8px",
-        padding: "14px 16px 12px",
+        padding: isMobile ? "10px 10px 8px" : "14px 16px 12px",
       }}
     >
-      {/* Header row: label + search bar */}
-      <div className="scoreboard-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", gap: "12px" }}>
-        <p style={{ ...LABEL, margin: 0 }}>TODAY'S GAMES — {getDisplayDateET()}</p>
+      {/* Header row: date label + search bar — always same line */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: "10px",
+          gap: "8px",
+          flexWrap: "nowrap",
+        }}
+      >
+        <p style={{ ...LABEL, margin: 0, whiteSpace: "nowrap" }}>
+          TODAY'S GAMES — {getDisplayDateET()}
+        </p>
 
         {/* Search bar */}
-        <div className="scoreboard-search-wrapper" style={{ position: "relative", flexShrink: 0 }}>
+        <div style={{ position: "relative", flexShrink: 0 }}>
           <svg
             viewBox="0 0 16 16"
             style={{
-              position: "absolute", left: "8px", top: "50%", transform: "translateY(-50%)",
-              width: "12px", height: "12px", pointerEvents: "none",
+              position: "absolute", left: "7px", top: "50%", transform: "translateY(-50%)",
+              width: "11px", height: "11px", pointerEvents: "none",
               color: isDark ? "rgba(255,255,255,0.35)" : "rgba(28,20,16,0.35)",
             }}
             fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
@@ -276,11 +296,10 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0); }}
             placeholder=""
-            className="scoreboard-search-input"
             style={{
-              width: "178px",
-              paddingLeft: "26px", paddingRight: "8px",
-              paddingTop: "5px", paddingBottom: "5px",
+              width: isMobile ? "110px" : "178px",
+              paddingLeft: "24px", paddingRight: "8px",
+              paddingTop: "4px", paddingBottom: "4px",
               fontSize: "11px",
               backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(250,245,232,1)",
               border: `1px solid ${isDark ? "rgba(255,255,255,0.12)" : "rgba(28,20,16,0.18)"}`,
@@ -301,7 +320,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
 
       {/* Arrow + cards + arrow */}
       {filteredGames.length > 0 && (
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "5px" : "8px" }}>
 
         {/* Left arrow */}
         <button
@@ -327,7 +346,84 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
               const awayColor = scoreColor(g.awayScore, g.homeScore, g.state);
               const homeColor = scoreColor(g.homeScore, g.awayScore, g.state);
 
-              const circle = (abbr: string): React.CSSProperties => ({
+              // ── MOBILE card: vertical layout ─────────────────────────────
+              if (isMobile) {
+                return (
+                  <div
+                    key={g.gamePk}
+                    onClick={() => setSelectedPk(g.gamePk)}
+                    style={{
+                      minWidth: `${CARD_W}px`,
+                      width: `${CARD_W}px`,
+                      height: "135px",
+                      backgroundColor: isDark ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.022)",
+                      border: "1px solid var(--t-card-border)",
+                      borderRadius: "7px",
+                      padding: "8px 4px 6px",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      cursor: "pointer",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    {/* Away team: circle + abbrev */}
+                    <div
+                      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}
+                      onClick={(e) => { e.stopPropagation(); onTeamClick?.(g.awayName); }}
+                    >
+                      <div style={circle(g.awayAbbr, 22)} />
+                      <span style={{ fontSize: "9px", fontWeight: 700, color: "var(--t-secondary)", lineHeight: 1 }}>
+                        {g.awayAbbr}
+                      </span>
+                    </div>
+
+                    {/* Score row: away — home */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
+                      <span style={{ fontSize: "18px", fontWeight: 700, color: awayColor, lineHeight: 1, minWidth: "18px", textAlign: "right" }}>
+                        {g.awayScore !== undefined ? g.awayScore : (g.state === "preview" ? "" : "")}
+                      </span>
+                      <span style={{ fontSize: "11px", color: muted, lineHeight: 1 }}>–</span>
+                      <span style={{ fontSize: "18px", fontWeight: 700, color: homeColor, lineHeight: 1, minWidth: "18px", textAlign: "left" }}>
+                        {g.homeScore !== undefined ? g.homeScore : ""}
+                      </span>
+                    </div>
+
+                    {/* Home team: circle + abbrev */}
+                    <div
+                      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}
+                      onClick={(e) => { e.stopPropagation(); onTeamClick?.(g.homeName); }}
+                    >
+                      <div style={circle(g.homeAbbr, 22)} />
+                      <span style={{ fontSize: "9px", fontWeight: 700, color: "var(--t-secondary)", lineHeight: 1 }}>
+                        {g.homeAbbr}
+                      </span>
+                    </div>
+
+                    {/* Status */}
+                    <span style={{
+                      fontSize: "9px",
+                      fontWeight: g.state === "live" ? 600 : 400,
+                      color: g.state === "live"
+                        ? (isDark ? "#e87c6a" : "#c0392b")
+                        : "var(--t-secondary)",
+                      lineHeight: 1,
+                      textAlign: "center",
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      paddingInline: "2px",
+                    }}>
+                      {g.statusLine}
+                    </span>
+                  </div>
+                );
+              }
+
+              // ── DESKTOP card: horizontal layout ──────────────────────────
+              const desktopCircle = (abbr: string): React.CSSProperties => ({
                 width: "26px", height: "26px",
                 borderRadius: "50%",
                 backgroundColor: TEAM_PRIMARY[abbr] ?? "#555",
@@ -358,7 +454,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
 
                     {/* Away */}
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", width: "44px", flexShrink: 0 }}>
-                      <div style={circle(g.awayAbbr)}>
+                      <div style={desktopCircle(g.awayAbbr)}>
                         {g.awayAbbr.length > 2 ? g.awayAbbr.slice(0, 2) : g.awayAbbr}
                       </div>
                       <span
@@ -386,7 +482,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
 
                     {/* Home */}
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", width: "44px", flexShrink: 0 }}>
-                      <div style={circle(g.homeAbbr)}>
+                      <div style={desktopCircle(g.homeAbbr)}>
                         {g.homeAbbr.length > 2 ? g.homeAbbr.slice(0, 2) : g.homeAbbr}
                       </div>
                       <span
@@ -441,7 +537,7 @@ export default function ScoreboardCarousel({ onTeamClick }: Props) {
       </div>
       )}
 
-      {/* Page dots — hidden when no filtered results */}
+      {/* Page dots */}
       {filteredGames.length > 0 && pageCount > 1 && (
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "5px", marginTop: "10px" }}>
           {Array.from({ length: pageCount }).map((_, i) => (
