@@ -66,10 +66,22 @@ interface Props {
   onTeamClick?: (teamName: string) => void;
 }
 
+// teamId → abbreviation lookup
+const TEAM_ABBR: Record<number, string> = Object.fromEntries(
+  MLB_TEAMS.map((t) => [t.id, t.abbreviation])
+);
+
 export default function DivisionStandings({ onTeamClick }: Props) {
   const { isDark } = useTheme();
   const [divisions, setDivisions] = useState<Division[]>([]);
   const [loading, setLoading]     = useState(true);
+  const [isMobile, setIsMobile]   = useState(() => window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     fetch(
@@ -166,7 +178,7 @@ export default function DivisionStandings({ onTeamClick }: Props) {
                     e.currentTarget.style.color = "var(--t-primary)";
                   }}
                 >
-                  {team.teamName}
+                  {isMobile ? (TEAM_ABBR[team.teamId] ?? team.teamName) : team.teamName}
                 </span>
 
                 <span style={{
